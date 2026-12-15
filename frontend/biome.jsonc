@@ -22,7 +22,9 @@
     "rules": {
       "preset": "recommended",
       "suspicious": {
-        "noUnknownAtRules": "off"
+        "noUnknownAtRules": "off",
+        // recommended では警告になり、biome check が 0 で終わる。any を書いたら lint で止める。
+        "noExplicitAny": "error"
       }
     },
     "domains": {

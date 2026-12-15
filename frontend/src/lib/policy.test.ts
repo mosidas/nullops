@@ -147,6 +147,34 @@ describe('Scatter3DPanel の変換と不透明度', () => {
   });
 });
 
+describe('円弧の描画の回数', () => {
+  // Canvas 2D の arc は、fillRect に比べて 1 回の呼び出しが重い。要素の数だけ呼ぶと、
+  // 5 つのパネルが同時に動くときのフレーム時間の p95(20 ms)を超える。点群は、点ごとの
+  // arc を fillRect に替えたことで、点の数を 23 倍に増やしても p95 が変わらなかった。
+  // 今ある呼び出しは、数が小さく決まっているもの(ノード・コミット・計器の帯と軸)に限る。
+  // 文字の並びしか見ないので、ループの中かどうかは判定しない。呼び出しを足したことを
+  // ここで止め、回数を見積もったうえで一覧を直させる。
+  const ALLOWED_ARC_CALLS: Readonly<Record<string, number>> = {
+    'components/CommitGraphPanel.tsx': 1,
+    'components/DependencyGraphPanel.tsx': 1,
+    'components/GaugePanel.tsx': 2,
+  };
+
+  it('arc・arcTo・ellipse の呼び出しが、許可した一覧から増えていない', () => {
+    const found = matching(APP_SOURCE, /\b(?:arc|arcTo|ellipse)\(/);
+    const counts: Record<string, number> = {};
+    for (const l of found) {
+      counts[l.file] = (counts[l.file] ?? 0) + 1;
+    }
+    const added = Object.keys(counts).filter((file) => counts[file] > (ALLOWED_ARC_CALLS[file] ?? 0));
+    assert.deepEqual(
+      added,
+      [],
+      `円弧の呼び出しが増えた: ${added.join(', ')}。数の多い小さな印(粒子・点)は fillRect で描き、fillStyle の代入は色ごとにまとめる。要素の数だけ arc を呼ぶと、フレーム時間の p95 が悪化する。数が小さく決まっている円弧を足すときは、1 フレームの回数を見積もって、このテストの一覧を直す。\n${listing(found)}`,
+    );
+  });
+});
+
 describe('依存', () => {
   // 描画ライブラリを入れず、Canvas 2D で自前に描く。静的エクスポートへライブラリを
   // 取り込めるかと、WebView での負荷を、依存を増やすたびに確かめ直すことになるため。

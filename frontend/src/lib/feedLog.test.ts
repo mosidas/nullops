@@ -68,7 +68,10 @@ registerHooks({
     if (request.endsWith('wailsjs/runtime/runtime')) {
       return { url: FAKE_RUNTIME_URL, shortCircuit: true };
     }
-    return nextResolve(request, context);
+    // feed.ts が隣のモジュールを拡張子なしで import しても読めるよう、相対の指定に .ts を補う
+    // (バンドラはこの形を解決するが、node は解決しない)。
+    const extensionless = request.startsWith('.') && !/\.[a-z]+$/.test(request);
+    return nextResolve(extensionless ? `${request}.ts` : request, context);
   },
 });
 

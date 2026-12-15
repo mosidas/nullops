@@ -36,7 +36,10 @@ registerHooks({
     if (specifier.endsWith('/wailsjs/go/main/App')) {
       return { url: APP_STUB_URL, shortCircuit: true };
     }
-    return nextResolve(specifier, context);
+    // feed.ts が隣のモジュールを拡張子なしで import しても読めるよう、相対の指定に .ts を補う
+    // (バンドラはこの形を解決するが、node は解決しない)。
+    const extensionless = specifier.startsWith('.') && !/\.[a-z]+$/.test(specifier);
+    return nextResolve(extensionless ? `${specifier}.ts` : specifier, context);
   },
 });
 

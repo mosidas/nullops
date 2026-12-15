@@ -221,7 +221,6 @@ func TestSnapshotWithoutStartupIsEmpty(t *testing.T) {
 	if len(got.Log) != 0 {
 		t.Errorf("startup 前の Snapshot().Log の件数 = %d, 期待 0", len(got.Log))
 	}
-	// 受け入れ基準 4.2。
 	if got.Scatter.Points == nil {
 		t.Fatal("startup 前の Snapshot().Scatter.Points が nil。空配列でなければならない")
 	}
@@ -233,7 +232,7 @@ func TestSnapshotWithoutStartupIsEmpty(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.1・4.4: startup の後の Snapshot は点数ぶんの点を持つ。
+// startup の後の Snapshot は点数ぶんの点を持つ。
 func TestSnapshotAfterStartupHasScatterPoints(t *testing.T) {
 	a, _ := newTestApp()
 	a.scatter = newScatterSource(scatterPointCount, newSeededRand())
@@ -248,7 +247,7 @@ func TestSnapshotAfterStartupHasScatterPoints(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.3: Snapshot は scatterSource の Seq と座標を変えない。
+// Snapshot は scatterSource の Seq と座標を変えない。
 func TestSnapshotDoesNotAdvanceScatter(t *testing.T) {
 	a, _ := newTestApp()
 	a.scatter = newScatterSource(16, newSeededRand())
@@ -334,7 +333,7 @@ func TestSnapshotIsCopy(t *testing.T) {
 }
 
 func TestStartupIgnoresWailsContextCancel(t *testing.T) {
-	// 受け入れ基準 7.1 の回帰止め。Run へ渡す context を引数の ctx から派生させると
+	// 回帰止め。Run へ渡す context を引数の ctx から派生させると
 	// このテストだけが落ちる（Wails の ctx はキャンセルされない前提が崩れても気付ける）。
 	a, em := newTestApp()
 	wailsCtx, cancelWails := context.WithCancel(context.Background())
@@ -351,7 +350,7 @@ func TestStartupIgnoresWailsContextCancel(t *testing.T) {
 }
 
 func TestStartupUsesSpecifiedParameters(t *testing.T) {
-	// 受け入れ基準 2.3（保持 500 行）と 5.3（15 秒〜45 秒）の結線値を固定する。
+	// ログの保持 500 行と、場面を保つ時間 15 秒〜45 秒の結線値を固定する。
 	// logSource / scenario 自体のテストは小さい値で回すため、ここでしか守れない。
 	if appLogCapacity != 500 {
 		t.Errorf("保持上限が一致しない: got %d, want 500", appLogCapacity)
@@ -364,7 +363,7 @@ func TestStartupUsesSpecifiedParameters(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 7.1・7.2: startup を経ない Snapshot も nil を返さず、
+// startup を経ない Snapshot も nil を返さず、
 // Commits が 0 件・Graph が Seq 0 の空グラフになる。
 func TestSnapshotWithoutStartupHasEmptyGraphPanels(t *testing.T) {
 	a := NewApp()
@@ -388,7 +387,7 @@ func TestSnapshotWithoutStartupHasEmptyGraphPanels(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 7.4: startup の後の Snapshot はノードの揃ったグラフを返す。
+// startup の後の Snapshot はノードの揃ったグラフを返す。
 func TestSnapshotAfterStartupHasGraphNodes(t *testing.T) {
 	a, _ := newTestApp()
 	a.graph = newGraphSource(newSeededRand())
@@ -403,7 +402,7 @@ func TestSnapshotAfterStartupHasGraphNodes(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 7.3: Snapshot は commitSource と graphSource の内部状態を変えない。
+// Snapshot は commitSource と graphSource の内部状態を変えない。
 func TestSnapshotDoesNotAdvanceGraphPanels(t *testing.T) {
 	a, _ := newTestApp()
 	a.commits = newCommitSource(appCommitCapacity, newSeededRand())
@@ -432,7 +431,7 @@ func TestSnapshotDoesNotAdvanceGraphPanels(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 7.1: Snapshot が返すコミットは古い順で、内部と別の配列である。
+// Snapshot が返すコミットは古い順で、内部と別の配列である。
 func TestSnapshotCommitsAreOldestFirstCopy(t *testing.T) {
 	a, _ := newTestApp()
 	a.commits = newCommitSource(appCommitCapacity, newSeededRand())
@@ -456,21 +455,19 @@ func TestSnapshotCommitsAreOldestFirstCopy(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 12.1: 生成器の結線値を固定する。
+// 生成器の結線値を固定する。
 //
 // commitSource / graphSource 自体のテストは小さい値で回すため、ここでしか守れない。
 func TestStartupUsesSpecifiedGraphPanelParameters(t *testing.T) {
 	if appCommitCapacity != 120 {
 		t.Errorf("コミットの保持上限が一致しない: got %d, want 120", appCommitCapacity)
 	}
-	// spec.md(depgraph-density)§7 が凍結 spec 4.3 を置き換え、
-	// ノード数を 10 から 36 にした(Requirement 1.1)。
 	if graphNodeCount != 36 {
 		t.Errorf("ノード数が一致しない: got %d, want 36", graphNodeCount)
 	}
 }
 
-// 受け入れ基準 5.1・5.2・5.6: startup を経ない Snapshot も nil を返さず、
+// startup を経ない Snapshot も nil を返さず、
 // Metrics が 0 件・Gauge.Seq が 0 になる。
 func TestSnapshotWithoutStartupHasEmptyMetrics(t *testing.T) {
 	a := NewApp()
@@ -488,7 +485,7 @@ func TestSnapshotWithoutStartupHasEmptyMetrics(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 5.4: startup の後の Snapshot は系列の揃った履歴を返す。
+// startup の後の Snapshot は系列の揃った履歴を返す。
 func TestSnapshotAfterStartupHasMetricSeries(t *testing.T) {
 	a, _ := newTestApp()
 	a.metrics = newMetricSource(appMetricCapacity, newSeededRand())
@@ -499,7 +496,7 @@ func TestSnapshotAfterStartupHasMetricSeries(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 5.3: Snapshot は metricSource の内部状態を変えない。
+// Snapshot は metricSource の内部状態を変えない。
 func TestSnapshotDoesNotAdvanceMetrics(t *testing.T) {
 	a, _ := newTestApp()
 	a.metrics = newMetricSource(appMetricCapacity, newSeededRand())
@@ -526,7 +523,7 @@ func TestSnapshotDoesNotAdvanceMetrics(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 5.5: 戻り値の書き換えが内部の保持点へ波及しない。
+// 戻り値の書き換えが内部の保持点へ波及しない。
 func TestSnapshotMetricsIsCopy(t *testing.T) {
 	a, _ := newTestApp()
 	a.metrics = newMetricSource(appMetricCapacity, newSeededRand())
@@ -540,7 +537,7 @@ func TestSnapshotMetricsIsCopy(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 6.3: 結線値の固定。
+// 結線値の固定。
 //
 // 生成器自体のテストは小さい値で回すため、実際に App が渡す値はここでしか守れない。
 func TestMetricWiringConstants(t *testing.T) {
@@ -555,7 +552,7 @@ func TestMetricWiringConstants(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 11.6: 6 パネル同時稼働時の 1 秒あたりの送出回数の合計が 10 回以下。
+// 6 パネル同時稼働時の 1 秒あたりの送出回数の合計が 10 回以下。
 //
 // 送出間隔は各生成器の定数であり、実際に 1 秒待って数えるテストは間隔の乱数
 // （logSource）で間欠的に落ちる。定数から期待値を計算して押さえるのは、
@@ -580,7 +577,7 @@ func TestEmissionRateWithinBudget(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 6.1・6.4: startup が metricSource を Runner へ登録して
+// startup が metricSource を Runner へ登録して
 // nullops:metric の送出を始め、shutdown の後は新たに送出しない。
 func TestStartupEmitsMetricFrames(t *testing.T) {
 	a, em := newTestApp()
@@ -619,7 +616,7 @@ func TestStartupEmitsMetricFrames(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 6.2: 各生成器へ共有しない専用の *rand.Rand を渡す。
+// 各生成器へ共有しない専用の *rand.Rand を渡す。
 func TestSeededRandsAreDistinct(t *testing.T) {
 	a, _ := newTestApp()
 	a.startup(context.Background())

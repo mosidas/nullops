@@ -1,5 +1,5 @@
 /**
- * 3D 散布図の地(背景)とラベルの画像をオフスクリーン canvas に作る(spec §6.2「画像」・§6.5)。
+ * 3D 散布図の地(背景)とラベルの画像をオフスクリーン canvas に作る。
  *
  * DOM(canvas)に依存するため `node --test` の対象外。描画コンポーネントから分けるのは、
  * 画像の生成(マウント時・寸法の変化時)と毎フレームの描画の責務を切り、`Scatter3DPanel.tsx` を
@@ -10,15 +10,15 @@ import type { Label } from './labels.ts';
 import { buildNoise, NOISE_SIZE } from './noise.ts';
 import type { Rgb } from './palette.ts';
 
-/** 地のノイズの種。固定値なので起動のたびに同じ地になる(spec §6.5)。 */
+/** 地のノイズの種。固定値なので起動のたびに同じ地になる。 */
 const NOISE_SEED = 20260907;
 
-/** ラベルの文字の不透明度(spec §6.2)。 */
+/** ラベルの文字の不透明度。 */
 const LABEL_ALPHA = 0.9;
 
 /**
  * 参考の太字サンセリフ。等幅の `--font-mono` を使わないのは、数字の字幅が揃いすぎて
- * 参考の見え方から離れるため(spec §6.2)。
+ * 参考の見え方から離れるため。
  */
 const LABEL_FONT_FAMILY = 'ui-sans-serif, system-ui, sans-serif';
 
@@ -41,8 +41,8 @@ function createCanvas(
  * 枠の寸法(デバイス px)の地の画像を作る。
  *
  * ノイズの各値で `low`・`high` を線形補間した 48 × 48 の `ImageData` を、`imageSmoothingEnabled` の
- * 拡大で枠の寸法へ伸ばす(粒ではなく むら に見せるため。spec §6.5)。オフスクリーン canvas の
- * 2D コンテキストを取得できなければ `console.error` に記録して null を返す(Requirement 5.7)。
+ * 拡大で枠の寸法へ伸ばす(粒ではなく むら に見せるため)。オフスクリーン canvas の
+ * 2D コンテキストを取得できなければ `console.error` に記録して null を返す。
  */
 export function buildGroundImage(width: number, height: number, low: Rgb, high: Rgb): HTMLCanvasElement | null {
   const small = createCanvas(NOISE_SIZE, NOISE_SIZE);
@@ -71,7 +71,7 @@ export function buildGroundImage(width: number, height: number, low: Rgb, high: 
  * ラベルの文字を `dpr` 倍の解像度で 1 度だけ焼いた画像を、`labels` と同じ並びで返す。
  *
  * 画像の高さは `fontPx × dpr` px で固定し、描画側の `labelFrame` の係数(画像 1 px あたり)と
- * 対応させる(spec §5.3)。`fillText` を毎フレーム呼ばないための画像化(Requirement 3.8)。
+ * 対応させる。`fillText` を毎フレーム呼ばないための画像化。
  * 2D コンテキストを取得できなければ `console.error` に記録して null を返す(描画側はラベルを描かない)。
  */
 export function buildLabelImages(labels: readonly Label[], dpr: number, color: string): HTMLCanvasElement[] | null {

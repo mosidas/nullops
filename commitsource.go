@@ -13,7 +13,7 @@ const commitEventName = "nullops:commit"
 //
 // ログ(80〜400 ms)より遅くするのは、擬似的な作業でもコミットは
 // ビルドやテストより低い頻度で起きるためである。毎秒 1 回以下に
-// 収めるという制約も満たす(spec.md §7 受け入れ基準 12.2)。
+// 収めるという制約も満たす。
 const commitInterval = 1500 * time.Millisecond
 
 // 分岐とマージの起こりやすさ。
@@ -72,8 +72,7 @@ var commitMergeSummaries = []string{
 // appCommitCapacity は画面へ供給するコミットの保持件数。
 //
 // 枠に収まる行数(数十行)より多く持ち、ウィンドウを広げても履歴が
-// 足りなくならない値にする。過不足は unit #4 の同時稼働の調整で見直す
-// (spec.md §8)。
+// 足りなくならない値にする。
 const appCommitCapacity = 120
 
 // commitLane は 1 レーンの状態。
@@ -164,12 +163,12 @@ func (s *commitSource) Next() any {
 // s.seq は加算済みで渡ってくる。親はつねに s.seq 未満の既出のコミットを指す。
 func (s *commitSource) plan() (lane int, parents []uint64, branch, summary string) {
 	if s.seq == 1 {
-		// 根。親を持たない唯一のコミット(spec.md §7 受け入れ基準 3.4)。
+		// 根。親を持たない唯一のコミット。
 		return 0, nil, s.lanes[0].branch, "chore: initialise the pipeline skeleton"
 	}
 
 	if l, ok := s.pickMergeable(); ok && s.rnd.Float64() < commitMergeChance {
-		// マージは主線へ置き、主線と枝の 2 つの先端を親に取る(受け入れ基準 3.3)。
+		// マージは主線へ置き、主線と枝の 2 つの先端を親に取る。
 		parents = []uint64{s.lanes[0].tipSeq, s.lanes[l].tipSeq}
 		s.lanes[l] = commitLane{} // 枝を畳んでレーンを空ける
 		return 0, parents, s.lanes[0].branch, pick(s.rnd, commitMergeSummaries)
@@ -192,8 +191,7 @@ func (s *commitSource) plan() (lane int, parents []uint64, branch, summary strin
 
 // pickFreeLane は空きレーンを 1 つ返す。空きが無ければ ok が false。
 //
-// 空きが無いとき分岐しないことで、Lane が commitMaxLanes 未満に保たれる
-// (spec.md §7 受け入れ基準 2.4)。
+// 空きが無いとき分岐しないことで、Lane が commitMaxLanes 未満に保たれる。
 func (s *commitSource) pickFreeLane() (int, bool) {
 	for i := 1; i < commitMaxLanes; i++ {
 		if !s.lanes[i].active {
@@ -259,7 +257,7 @@ func (s *commitSource) push(c Commit) {
 //
 // 返すスライスは内部と別の配列であり、呼び出し側の変更は内部へ波及しない。
 // 0 件でも nil でなく長さ 0 のスライスを返す(バインディング経由で JSON 化した
-// ときに null にしないため)。内部状態は変化させない(spec.md §5.1)。
+// ときに null にしないため)。内部状態は変化させない。
 func (s *commitSource) Snapshot() []Commit {
 	s.mu.Lock()
 	defer s.mu.Unlock()

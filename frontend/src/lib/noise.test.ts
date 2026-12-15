@@ -5,7 +5,7 @@ import { buildNoise, NOISE_SIZE } from './noise.ts';
 const SEEDS = [20260907, 1, 42, 999983];
 
 describe('buildNoise', () => {
-  it('48 × 48 で長さ 2304 の Float32Array を返し、値が 0 以上 1 以下(Requirement 5.1)', () => {
+  it('48 × 48 で長さ 2304 の Float32Array を返し、値が 0 以上 1 以下', () => {
     assert.equal(NOISE_SIZE, 48);
     const noise = buildNoise(48, 20260907);
     assert.ok(noise instanceof Float32Array);
@@ -13,12 +13,12 @@ describe('buildNoise', () => {
     for (const n of noise) assert.ok(n >= 0 && n <= 1, `${n}`);
   });
 
-  it('同じ seed で同じ配列を返し、seed が違えば配列が違う(Requirement 5.2)', () => {
+  it('同じ seed で同じ配列を返し、seed が違えば配列が違う', () => {
     assert.deepEqual(buildNoise(48, 7), buildNoise(48, 7));
     assert.notDeepEqual(buildNoise(48, 7), buildNoise(48, 8));
   });
 
-  it('上下左右の隣接差が 0.25 以下(端は循環)で、最大と最小の差が 0.3 以上(Requirement 5.3)', () => {
+  it('上下左右の隣接差が 0.25 以下(端は循環)で、最大と最小の差が 0.3 以上', () => {
     const size = 48;
     for (const seed of SEEDS) {
       const noise = buildNoise(size, seed);
@@ -39,7 +39,7 @@ describe('buildNoise', () => {
     }
   });
 
-  it('size が 2 未満または非整数なら例外を投げる(Requirement 5.4)', () => {
+  it('size が 2 未満または非整数なら例外を投げる', () => {
     for (const size of [1, 0, -4, 2.5, Number.NaN]) {
       assert.throws(() => buildNoise(size, 1), `size=${size}`);
     }

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// 受け入れ基準 2.1・2.2: 範囲内の引数は不変条件を満たす点になり、
+// 範囲内の引数は不変条件を満たす点になり、
 // 座標は小数第 4 位、C は第 3 位に丸められる。
 func TestNewScatterPointAcceptsInRange(t *testing.T) {
 	cases := []struct {
@@ -52,7 +52,7 @@ func TestNewScatterPointAcceptsInRange(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.1・2.2: 丸めの結果が期待値に一致する(丸めが生成関数の責務であること)。
+// 丸めの結果が期待値に一致する(丸めが生成関数の責務であること)。
 func TestNewScatterPointRoundsValues(t *testing.T) {
 	p, err := newScatterPoint(0.123456, -0.98765, 0.00005, 0, 0.1235)
 	if err != nil {
@@ -66,7 +66,7 @@ func TestNewScatterPointRoundsValues(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.3: 範囲外は errScatterPointOutOfRange を返し panic しない。
+// 範囲外は errScatterPointOutOfRange を返し panic しない。
 func TestNewScatterPointRejectsOutOfRange(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -91,7 +91,7 @@ func TestNewScatterPointRejectsOutOfRange(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.4: NaN・無限大は errScatterPointNotFinite を返す。
+// NaN・無限大は errScatterPointNotFinite を返す。
 func TestNewScatterPointRejectsNotFinite(t *testing.T) {
 	nan := math.NaN()
 	inf := math.Inf(1)
@@ -118,7 +118,7 @@ func TestNewScatterPointRejectsNotFinite(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.5: S が 3 以上は errScatterPointUnknownStructure を返す。
+// S が 3 以上は errScatterPointUnknownStructure を返す。
 func TestNewScatterPointRejectsUnknownStructure(t *testing.T) {
 	for _, s := range []uint8{3, 4, 255} {
 		_, err := newScatterPoint(0, 0, 0, s, 0.5)
@@ -128,7 +128,7 @@ func TestNewScatterPointRejectsUnknownStructure(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.6: JSON のキーは x・y・z・s・c の 5 個だけ(w を出さない)。
+// JSON のキーは x・y・z・s・c の 5 個だけ(w を出さない)。
 func TestScatterPointMarshalsFiveKeys(t *testing.T) {
 	p, err := newScatterPoint(0.5, -0.25, 0.125, 2, 0.75)
 	if err != nil {
@@ -155,7 +155,7 @@ func TestScatterPointMarshalsFiveKeys(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 6.2(§6.2 不変条件): 空でない Points は JSON で配列になり null にならない。
+// 空でない Points は JSON で配列になり null にならない。
 func TestScatterCloudMarshalsPointsAsArray(t *testing.T) {
 	b, err := json.Marshal(ScatterCloud{Seq: 0, Points: []ScatterPoint{}})
 	if err != nil {

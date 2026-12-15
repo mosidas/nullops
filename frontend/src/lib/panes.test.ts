@@ -15,7 +15,7 @@ function includes(corners: readonly Vec3[], p: Vec3): boolean {
 }
 
 describe('PANES', () => {
-  it('縦 4 面と床の 5 面を持ち、corners がすべて単位立方体の頂点で、origin + along × 2 と origin + up × 2 を含む(Requirement 1.1)', () => {
+  it('縦 4 面と床の 5 面を持ち、corners がすべて単位立方体の頂点で、origin + along × 2 と origin + up × 2 を含む', () => {
     assert.deepEqual(Object.keys(PANES).sort(), ['floor', 'xNeg', 'xPos', 'zNeg', 'zPos']);
     for (const pane of Object.values(PANES)) {
       assert.equal(pane.corners.length, 4);
@@ -28,7 +28,7 @@ describe('PANES', () => {
     }
   });
 
-  it('§6.1 の表と一致し、固定軸が面の位置に対応する(Requirement 1.1)', () => {
+  it('面の原点と軸が定義どおりで、固定軸が面の位置に対応する', () => {
     assert.deepEqual(PANES.xNeg.origin, { x: -1, y: -1, z: 1 });
     assert.deepEqual(PANES.xNeg.along, { x: 0, y: 0, z: -1 });
     assert.deepEqual(PANES.xPos.origin, { x: 1, y: -1, z: -1 });
@@ -40,7 +40,7 @@ describe('PANES', () => {
     }
   });
 
-  it('定数が GRID_DIVISIONS 3・GRID_STOPS [0, 2/3, 4/3, 2]・WALL_IDS の順を持つ(Requirement 1.7)', () => {
+  it('定数が GRID_DIVISIONS 3・GRID_STOPS [0, 2/3, 4/3, 2]・WALL_IDS の順を持つ', () => {
     assert.equal(GRID_DIVISIONS, 3);
     assert.equal(GRID_STOPS.length, 4);
     for (const [i, expected] of [0, 2 / 3, 4 / 3, 2].entries()) {
@@ -49,14 +49,14 @@ describe('PANES', () => {
     assert.deepEqual([...WALL_IDS], ['xNeg', 'xPos', 'zNeg', 'zPos']);
   });
 
-  it('PANES の参照が毎回同じオブジェクトを返す(Requirement 1.6)', () => {
+  it('PANES の参照が毎回同じオブジェクトを返す', () => {
     assert.equal(PANES.xNeg, PANES.xNeg);
     assert.equal(PANES.xNeg.corners, PANES.xNeg.corners);
   });
 });
 
 describe('wallWeights', () => {
-  it('WALL_IDS の順に max(0, -sin)・max(0, sin)・max(0, cos)・max(0, -cos) を書き、out と同一の参照を返す(Requirement 1.2)', () => {
+  it('WALL_IDS の順に max(0, -sin)・max(0, sin)・max(0, cos)・max(0, -cos) を書き、out と同一の参照を返す', () => {
     const out = new Float64Array(4);
     for (const yaw of [0, 0.3, 1.2, 2.5, 4, 5.9, -1, 10]) {
       const r = wallWeights(yaw, out);
@@ -68,7 +68,7 @@ describe('wallWeights', () => {
     }
   });
 
-  it('1° 刻みで隣接する yaw の重みの差が 0.02 以下(Requirement 1.3)', () => {
+  it('1° 刻みで隣接する yaw の重みの差が 0.02 以下', () => {
     const prev = new Float64Array(4);
     const cur = new Float64Array(4);
     wallWeights(0, prev);
@@ -80,7 +80,7 @@ describe('wallWeights', () => {
     }
   });
 
-  it('対向する面の重みの積が 0 で、各重みが 0〜1、正の面は高々 2 面(Requirement 1.4)', () => {
+  it('対向する面の重みの積が 0 で、各重みが 0〜1、正の面は高々 2 面', () => {
     const out = new Float64Array(4);
     for (let k = 0; k < 720; k++) {
       wallWeights((k * Math.PI) / 360, out);
@@ -95,13 +95,13 @@ describe('wallWeights', () => {
     }
   });
 
-  it('yaw が NaN なら 0 として扱い、例外を投げない(Requirement 1.5)', () => {
+  it('yaw が NaN なら 0 として扱い、例外を投げない', () => {
     const out = new Float64Array(4);
     assert.doesNotThrow(() => wallWeights(Number.NaN, out));
     assert.deepEqual([...out], [0, 0, 1, 0]);
   });
 
-  it('Math.sin・Math.cos を合わせて 2 回だけ評価し、同じ yaw に同じ値を書く(Requirement 1.6)', () => {
+  it('Math.sin・Math.cos を合わせて 2 回だけ評価し、同じ yaw に同じ値を書く', () => {
     const origSin = Math.sin;
     const origCos = Math.cos;
     let calls = 0;

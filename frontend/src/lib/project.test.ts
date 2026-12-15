@@ -35,7 +35,7 @@ function samplePoints(count: number): Vec3[] {
 }
 
 describe('projectPoint', () => {
-  // 受け入れ基準 5.1: out を上書きして out と同一の参照を返す。
+  // out を上書きして out と同一の参照を返す。
   it('渡した器を上書きして同じ参照を返す', () => {
     const out = emptyProjected();
     const returned = projectPoint({ x: 0.5, y: -0.25, z: 0.75 }, 0.3, SCATTER_PITCH, VIEW, out);
@@ -45,7 +45,7 @@ describe('projectPoint', () => {
     assert.notEqual(out.scale, 0);
   });
 
-  // 受け入れ基準 5.2: 同じ引数につねに同じ値を書く。
+  // 同じ引数につねに同じ値を書く。
   it('同じ引数で同じ値を書く', () => {
     const p = { x: 0.3, y: 0.6, z: -0.2 };
     const a = projectPoint(p, 1.1, SCATTER_PITCH, VIEW, emptyProjected());
@@ -53,7 +53,7 @@ describe('projectPoint', () => {
     assert.deepEqual(a, b);
   });
 
-  // 受け入れ基準 5.2: scale が 0 より大きい有限値、単位立方体の頂点で sx・sy が有限。
+  // scale が 0 より大きい有限値、単位立方体の頂点で sx・sy が有限。
   it('単位立方体の 8 頂点で scale が正の有限値、sx・sy が有限', () => {
     const out = emptyProjected();
     for (const yaw of [0, 0.7, 1.5, 3.1, 4.7, 6.2]) {
@@ -66,7 +66,7 @@ describe('projectPoint', () => {
     }
   });
 
-  // 受け入れ基準 5.2: 回転後の Z が大きい(手前の)点ほど scale が大きい。
+  // 回転後の Z が大きい(手前の)点ほど scale が大きい。
   it('手前の点ほど scale が大きい', () => {
     // ヨー 0・ピッチ 0 なら回転後の Z はモデルの Z そのもの。
     const near = projectPoint({ x: 0, y: 0, z: 0.8 }, 0, 0, VIEW, emptyProjected());
@@ -84,7 +84,7 @@ describe('projectPoints', () => {
     Math.sin = originalSin;
   });
 
-  // 受け入れ基準 5.3: 各要素が projectPoint と 1e-3 以内で一致し、length が points.length。
+  // 各要素が projectPoint と 1e-3 以内で一致し、length が points.length。
   it('各要素が projectPoint と一致し length が点数になる', () => {
     const points = samplePoints(200);
     const out = createProjectedCloud(points.length);
@@ -99,7 +99,7 @@ describe('projectPoints', () => {
     }
   });
 
-  // 受け入れ基準 5.4: 容量不足は容量まで書き、例外を投げない。
+  // 容量不足は容量まで書き、例外を投げない。
   it('容量 2 に 3 点を渡すと length 2 で例外を投げない', () => {
     const out = createProjectedCloud(2);
     const originalError = console.error;
@@ -116,7 +116,7 @@ describe('projectPoints', () => {
     assert.equal(logged, 1);
   });
 
-  // 受け入れ基準 5.5: Math.cos・Math.sin を合わせて 4 回だけ評価する。
+  // Math.cos・Math.sin を合わせて 4 回だけ評価する。
   it('三角関数を合わせて 4 回だけ評価する', () => {
     let calls = 0;
     Math.cos = (x: number): number => {
@@ -144,7 +144,7 @@ describe('projectPointsOnto', () => {
   const AXES: ('x' | 'y' | 'z')[] = ['x', 'y', 'z'];
   const VALUES: (-1 | 1)[] = [-1, 1];
 
-  // 受け入れ基準 4.1: ceil(points.length / stride) 個を書き、各点が「成分を置き換えた点の projectPoint」と一致する。
+  // ceil(points.length / stride) 個を書き、各点が「成分を置き換えた点の projectPoint」と一致する。
   it('ceil(点数 / stride) 個を書き、各点が成分を置き換えた点の projectPoint と一致する', () => {
     const points = samplePoints(201);
     const one = emptyProjected();
@@ -178,7 +178,7 @@ describe('projectPointsOnto', () => {
     assert.deepEqual(Array.from(a.depth), Array.from(b.depth));
   });
 
-  // 受け入れ基準 4.2: stride が 1 未満・非整数なら 1 として扱い、例外を投げない。
+  // stride が 1 未満・非整数なら 1 として扱い、例外を投げない。
   it('stride が 0・-1・1.5・NaN なら 1 として扱い例外を投げない', () => {
     const points = samplePoints(10);
     const expected = createProjectedCloud(10);
@@ -191,7 +191,7 @@ describe('projectPointsOnto', () => {
     }
   });
 
-  // 受け入れ基準 4.3: 容量不足は容量まで書き、console.error に記録し、例外を投げない。
+  // 容量不足は容量まで書き、console.error に記録し、例外を投げない。
   it('容量 2 に stride 1 で 3 点を渡すと length 2 で例外を投げない', () => {
     const out = createProjectedCloud(2);
     const originalError = console.error;
@@ -208,7 +208,7 @@ describe('projectPointsOnto', () => {
     assert.equal(logged, 1);
   });
 
-  // 受け入れ基準 4.4: Math.cos・Math.sin を合わせて 4 回だけ評価する。
+  // Math.cos・Math.sin を合わせて 4 回だけ評価する。
   it('三角関数を合わせて 4 回だけ評価する', () => {
     let calls = 0;
     Math.cos = (x: number): number => {
@@ -230,7 +230,7 @@ describe('projectPointsOnto', () => {
 });
 
 describe('SCATTER_PITCH', () => {
-  it('+0.42 で、yaw = 0 のとき床の奥の辺(z = -1)が手前の辺(z = 1)より画面で上に来る(Requirement 7.1・7.2)', () => {
+  it('+0.42 で、yaw = 0 のとき床の奥の辺(z = -1)が手前の辺(z = 1)より画面で上に来る', () => {
     assert.equal(SCATTER_PITCH, 0.42);
     const far = projectPoint({ x: 0, y: -1, z: -1 }, 0, SCATTER_PITCH, VIEW, emptyProjected());
     const nearEdge = projectPoint({ x: 0, y: -1, z: 1 }, 0, SCATTER_PITCH, VIEW, emptyProjected());

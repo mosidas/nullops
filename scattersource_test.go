@@ -14,7 +14,7 @@ func newTestScatterSource(t *testing.T, pointCount int) *scatterSource {
 	return newScatterSource(pointCount, rand.New(rand.NewSource(1)))
 }
 
-// 受け入れ基準 1.1: EventName はつねに "nullops:scatter"。
+// EventName はつねに "nullops:scatter"。
 func TestScatterSourceEventName(t *testing.T) {
 	s := newTestScatterSource(t, 8)
 	for range 3 {
@@ -25,7 +25,7 @@ func TestScatterSourceEventName(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 1.2: Interval はつねに 1000 ミリ秒。
+// Interval はつねに 1000 ミリ秒。
 func TestScatterSourceInterval(t *testing.T) {
 	s := newTestScatterSource(t, 8)
 	for range 3 {
@@ -36,7 +36,7 @@ func TestScatterSourceInterval(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 1.3・1.4: Points の長さが点数に等しく、Seq が 1 ずつ増える。
+// Points の長さが点数に等しく、Seq が 1 ずつ増える。
 func TestScatterSourceNextLengthAndSeq(t *testing.T) {
 	const pointCount = 32
 	s := newTestScatterSource(t, pointCount)
@@ -65,7 +65,7 @@ func TestScatterSourceNextLengthAndSeq(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 1.5: 事前条件違反は panic する。
+// 事前条件違反は panic する。
 func TestScatterSourcePreconditionPanics(t *testing.T) {
 	cases := []struct {
 		name       string
@@ -89,7 +89,7 @@ func TestScatterSourcePreconditionPanics(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 1.6: Next と Snapshot の並行呼び出しでデータ競合を起こさない。
+// Next と Snapshot の並行呼び出しでデータ競合を起こさない。
 // go test -race で検出する。
 func TestScatterSourceConcurrentAccess(t *testing.T) {
 	s := newTestScatterSource(t, 64)
@@ -113,9 +113,9 @@ func TestScatterSourceConcurrentAccess(t *testing.T) {
 	wg.Wait()
 }
 
-// 受け入れ基準 2.7: 1000 回連続で呼んでも全点が座標・S・C の範囲に収まる。
+// 1000 回連続で呼んでも全点が座標・S・C の範囲に収まる。
 func TestScatterSourceKeepsPointsInUnitCube(t *testing.T) {
-	// 点数は既定の scatterPointCount のまま回す(spec 2.7「すべての点」)。
+	// 点数は既定の scatterPointCount のまま回す(すべての点を見るため)。
 	// 繰り返しは位相の段数(120)ぶんにする。各点のパラメータは生成時に固定され、
 	// 位相は 120 回で 1 周して同じ幾何に戻るため、120 回で全位相を尽くせば
 	// 1000 回連続でも範囲内であることと同じ意味になり、-race の所要も抑えられる。
@@ -139,7 +139,7 @@ func TestScatterSourceKeepsPointsInUnitCube(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 3.5: 直前のフレームと少なくとも 1 点の座標または C が異なる。
+// 直前のフレームと少なくとも 1 点の座標または C が異なる。
 func TestScatterSourcePointsMoveEachFrame(t *testing.T) {
 	s := newTestScatterSource(t, 64)
 	prev := s.Next().(ScatterCloud)
@@ -160,9 +160,9 @@ func TestScatterSourcePointsMoveEachFrame(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 3.1〜3.4・3.6・3.7: 各点が所属する構造の幾何に載り、地形の形は固定で高さだけが位相で変わる。
+// 各点が所属する構造の幾何に載り、地形の形は固定で高さだけが位相で変わる。
 //
-// 位相は Next ごとに 1 段進み、生成は進める前の位相で行う(spec.md §5.1)。
+// 位相は Next ごとに 1 段進み、生成は進める前の位相で行う。
 // したがって Seq 番目の点群の位相は (Seq − 1) mod 120 段である。
 func phaseOfSeq(seq uint64) float64 {
 	return float64((seq-1)%scatterPhaseSteps) * scatterPhaseStep
@@ -303,7 +303,7 @@ func TestScatterSourceTorus(t *testing.T) {
 
 func sq(v float64) float64 { return v * v }
 
-// 受け入れ基準 1.3: pointCount が 6 未満なら球・トーラスは 0 点で全点が地形になり、panic しない。
+// pointCount が 6 未満なら球・トーラスは 0 点で全点が地形になり、panic しない。
 func TestScatterSourceSmallCount(t *testing.T) {
 	s := newTestScatterSource(t, 5)
 	cloud := s.Next().(ScatterCloud)
@@ -317,7 +317,7 @@ func TestScatterSourceSmallCount(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.3: Snapshot は内部状態(Seq・点の座標)を変化させない。
+// Snapshot は内部状態(Seq・点の座標)を変化させない。
 func TestScatterSourceSnapshotDoesNotMutate(t *testing.T) {
 	s := newTestScatterSource(t, 16)
 	s.Next()
@@ -344,7 +344,7 @@ func TestScatterSourceSnapshotDoesNotMutate(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.2: Next を 1 度も呼んでいない生成器の Snapshot は Seq 0・長さ 0 の非 nil。
+// Next を 1 度も呼んでいない生成器の Snapshot は Seq 0・長さ 0 の非 nil。
 func TestScatterSourceSnapshotBeforeFirstNext(t *testing.T) {
 	s := newTestScatterSource(t, 16)
 
@@ -360,14 +360,14 @@ func TestScatterSourceSnapshotBeforeFirstNext(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 9.3: 画面へ供給する点数が下限と上限の範囲にある。
+// 画面へ供給する点数が下限と上限の範囲にある。
 func TestScatterPointCountWithinBudget(t *testing.T) {
 	if scatterPointCount < scatterPointCountMin || scatterPointCount > scatterPointCountMax {
 		t.Fatalf("scatterPointCount が [%d, %d] の外にある: %d", scatterPointCountMin, scatterPointCountMax, scatterPointCount)
 	}
 }
 
-// 受け入れ基準 10.3: 送出間隔が毎秒 1 回以下である。
+// 送出間隔が毎秒 1 回以下である。
 func TestScatterIntervalWithinBudget(t *testing.T) {
 	if scatterInterval < time.Second {
 		t.Fatalf("scatterInterval が 1 秒未満である: %v", scatterInterval)

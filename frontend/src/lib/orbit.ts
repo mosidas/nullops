@@ -4,7 +4,7 @@ import { SCATTER_PITCH } from './project.ts';
 export type OrbitMode = 'auto' | 'drag';
 
 /**
- * 視点(spec.md §6.1)。
+ * 視点。
  *
  * `yaw` は 2π で正規化しない。cos/sin は周期関数であり、正規化しても画は変わらず、
  * 単調に増やすほうが継ぎ目の扱いが要らない。
@@ -42,12 +42,12 @@ export const RETURN_MS = 1500;
  */
 export const MAX_FRAME_MS = 100;
 
-/** NaN・Infinity を 0 とみなす。画面へ NaN を出さないための入口の防波堤(spec.md §5.2 エラー)。 */
+/** NaN・Infinity を 0 とみなす。画面へ NaN を出さないための入口の防波堤。 */
 function finiteOrZero(value: number): number {
   return Number.isFinite(value) ? value : 0;
 }
 
-/** 初期状態の視点を作る。オブジェクトを作るのはこの関数だけ(spec.md §6.1 強制)。 */
+/** 初期状態の視点を作る。オブジェクトを作るのはこの関数だけ。 */
 export function createOrbit(): Orbit {
   return {
     mode: 'auto',
@@ -105,7 +105,7 @@ export function dragBy(orbit: Orbit, dxPx: number, dyPx: number): void {
  * ドラッグを終えて復帰を始める。`auto` の間は何もしない。
  *
  * 冪等にするのは、`pointerup` と `lostpointercapture` が続けて届いたときに
- * 復帰をやり直さないため(spec.md §5.2)。
+ * 復帰をやり直さないため。
  */
 export function endDrag(orbit: Orbit): void {
   if (orbit.mode !== 'drag') {

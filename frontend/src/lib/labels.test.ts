@@ -28,7 +28,7 @@ function frame(): LabelFrame {
   return { a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, shrink: 0 };
 }
 
-/** projectPoint と独立に、spec §5.3 の式でモデル座標を CSS px に落とす(FOCAL = 3.2)。 */
+/** projectPoint と独立に、同じ投影の式を書き下してモデル座標を CSS px に落とす(FOCAL = 3.2)。 */
 function manualProject(p: Vec3, yaw: number, pitch: number): { sx: number; sy: number; scale: number } {
   const x1 = p.x * Math.cos(yaw) + p.z * Math.sin(yaw);
   const z1 = -p.x * Math.sin(yaw) + p.z * Math.cos(yaw);
@@ -44,21 +44,21 @@ function near(actual: number, expected: number, tol: number, message: string): v
 }
 
 describe('tickValues / formatTick', () => {
-  it('[-0.10, 2.08] を 3 等分した 4 値を昇順で返す(Requirement 3.1)', () => {
+  it('[-0.10, 2.08] を 3 等分した 4 値を昇順で返す', () => {
     const values = tickValues(ELEVATION_RANGE, TICK_COUNT);
     assert.equal(values.length, 4);
     for (let k = 0; k < 4; k += 1) near(values[k], -0.1 + (k * 2.18) / 3, 1e-9, `k=${k}`);
     for (let k = 1; k < 4; k += 1) assert.ok(values[k] > values[k - 1]);
   });
 
-  it('小数第 2 位で書き、負の 0 を出さない(Requirement 3.2)', () => {
+  it('小数第 2 位で書き、負の 0 を出さない', () => {
     assert.deepEqual(tickValues(ELEVATION_RANGE, TICK_COUNT).map(formatTick), ['-0.10', '0.63', '1.35', '2.08']);
     assert.equal(formatTick(-0.001), '0.00');
   });
 });
 
 describe('elevationLabels', () => {
-  it('面ごとに目盛り 4 個と軸名 1 個の計 5 個を作る(Requirement 3.3)', () => {
+  it('面ごとに目盛り 4 個と軸名 1 個の計 5 個を作る', () => {
     for (const wall of WALL_IDS) {
       const out = elevationLabels(wall, 'right', []);
       assert.equal(out.length, 5);
@@ -74,7 +74,7 @@ describe('elevationLabels', () => {
     }
   });
 
-  it('錨は side 側の縦の辺から外側へ 0.06 離れ、目盛りは y = -1 + 2k/3、軸名は y = 0 に置く(spec §5.3)', () => {
+  it('錨は side 側の縦の辺から外側へ 0.06 離れ、目盛りは y = -1 + 2k/3、軸名は y = 0 に置く', () => {
     const pane = PANES.zNeg;
     const right = elevationLabels('zNeg', 'right', []);
     const left = elevationLabels('zNeg', 'left', []);
@@ -104,7 +104,7 @@ describe('elevationLabels', () => {
 describe('labelFrame', () => {
   const eps = 0.01;
 
-  it('a・b は along の微分の単位ベクトル × k、c・d は up の微分の単位ベクトルの符号反転 × k(Requirement 3.4)', () => {
+  it('a・b は along の微分の単位ベクトル × k、c・d は up の微分の単位ベクトルの符号反転 × k', () => {
     const [label] = elevationLabels('zNeg', 'right', []);
     const out = labelFrame(label, 0, SCATTER_PITCH, VIEW, 1, scratch(), frame());
     const o = manualProject(label.anchor, 0, SCATTER_PITCH);
@@ -122,7 +122,7 @@ describe('labelFrame', () => {
     near(out.d, (-uy / lu) * o.scale, 1e-6, 'd');
   });
 
-  it('e・f は錨の投影の sx・sy(Requirement 3.11)、shrink は |along の微分| / (scale × radius)(Requirement 3.12)', () => {
+  it('e・f は錨の投影の sx・sy、shrink は |along の微分| / (scale × radius)', () => {
     const labels = elevationLabels('xPos', 'right', []);
     for (const label of labels) {
       const out = labelFrame(label, 0.7, SCATTER_PITCH, VIEW, 2, scratch(), frame());
@@ -140,7 +140,7 @@ describe('labelFrame', () => {
     }
   });
 
-  it('画像の高さ (0, fontPx × dpr) を (a, b, c, d) で写した長さが fontPx × scale になる。dpr = 1 と 2 の両方(Requirement 3.13)', () => {
+  it('画像の高さ (0, fontPx × dpr) を (a, b, c, d) で写した長さが fontPx × scale になる。dpr = 1 と 2 の両方', () => {
     const labels = elevationLabels('zPos', 'right', []);
     for (const dpr of [1, 2]) {
       for (const label of labels) {
@@ -153,7 +153,7 @@ describe('labelFrame', () => {
     }
   });
 
-  it('yaw を 1° 刻みで 1 周したとき、重みが正の面のラベルはすべて a ≥ 0(Requirement 3.5)', () => {
+  it('yaw を 1° 刻みで 1 周したとき、重みが正の面のラベルはすべて a ≥ 0', () => {
     const perWall = WALL_IDS.map((wall) => elevationLabels(wall, 'right', []));
     const weights = new Float64Array(4);
     const s = scratch();
@@ -174,7 +174,7 @@ describe('labelFrame', () => {
     }
   });
 
-  it('yaw を変えると a〜f の少なくとも 1 つが変わる(Requirement 3.6)', () => {
+  it('yaw を変えると a〜f の少なくとも 1 つが変わる', () => {
     const [label] = elevationLabels('zNeg', 'right', []);
     const at0 = labelFrame(label, 0, SCATTER_PITCH, VIEW, 1, scratch(), frame());
     const at5 = labelFrame(label, 0.5, SCATTER_PITCH, VIEW, 1, scratch(), frame());
@@ -182,7 +182,7 @@ describe('labelFrame', () => {
     assert.ok(changed);
   });
 
-  it('同じ引数につねに同じ値を書き、out と scratch をそのまま使う(Requirement 3.14)', () => {
+  it('同じ引数につねに同じ値を書き、out と scratch をそのまま使う', () => {
     const [label] = elevationLabels('xNeg', 'right', []);
     const s = scratch();
     const out = frame();
@@ -197,14 +197,14 @@ describe('labelFrame', () => {
     assert.equal(s[2], s2);
   });
 
-  it('yaw・pitch が NaN のときは 0 とみなす(spec §5.3 エラー)', () => {
+  it('yaw・pitch が NaN のときは 0 とみなす', () => {
     const [label] = elevationLabels('zNeg', 'right', []);
     const nan = labelFrame(label, Number.NaN, Number.NaN, VIEW, 1, scratch(), frame());
     const zero = labelFrame(label, 0, 0, VIEW, 1, scratch(), frame());
     assert.deepEqual(nan, zero);
   });
 
-  it('重み 0 の面(手前を向く面)では a が負になりうる。描画側はこれを描かない(Requirement 3.5 後段の前提)', () => {
+  it('重み 0 の面(手前を向く面)では a が負になりうる。描画側はこれを描かない', () => {
     // zNeg は yaw = π で手前を向き(重み 0)、文字が鏡像になる向きに投影される。
     const [label] = elevationLabels('zNeg', 'right', []);
     const out = labelFrame(label, Math.PI, SCATTER_PITCH, VIEW, 1, scratch(), frame());

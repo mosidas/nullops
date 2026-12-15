@@ -9,10 +9,10 @@ import { approach, type DialGeometry, dialAngle, dialGeometry } from '../lib/met
 const PANEL_NAME = 'gauge';
 
 /**
- * トークンの解決に失敗したときの退避先（受け入れ基準 10.5）。
+ * トークンの解決に失敗したときの退避先。
  *
  * 16 進の直値を置かないのは、色の正本を globals.css の @theme に一本化する
- * 規律のため（受け入れ基準 10.4）。
+ * 規律のため。
  */
 const FALLBACK_GAUGE_COLOR = 'orange';
 const FALLBACK_NOMINAL_COLOR = 'green';
@@ -44,7 +44,7 @@ const ZONE_ELEVATED_FROM = 0.6;
 const ZONE_CRITICAL_FROM = 0.85;
 
 /**
- * 針が目標へ近づく 1 フレームあたりの比（受け入れ基準 9.4）。
+ * 針が目標へ近づく 1 フレームあたりの比。
  *
  * 値の跳びをそのまま出さず、60 Hz でおよそ 0.2 秒かけて目標へ収束する
  * 大きさにする。送出間隔（500 ms）より短く、次の読みが届く前に落ち着く。
@@ -55,7 +55,7 @@ const NEEDLE_RATE = 0.18;
  * 針が「目標に達した」とみなす差。
  *
  * approach は指数的に近づくため厳密には一致しない。これを置かないと
- * 差が浮動小数の丸め幅になるまで描き続け、受け入れ基準 9.7 を満たせない。
+ * 差が浮動小数の丸め幅になるまで描き続け、止まっている針を描き直すことになる。
  */
 const NEEDLE_EPSILON = 0.0005;
 
@@ -80,7 +80,7 @@ const EMPTY_TARGET: GaugeTarget = { seq: 0, value: 0, display: 0, zone: '', labe
  * @theme のトークンを実行時に解決する。
  *
  * Canvas 2D は CSS クラスを解釈せず色文字列を要求するため、トークンへ従う
- * 手段が getComputedStyle による解決に限られる（spec.md §3 前提 6）。
+ * 手段が getComputedStyle による解決に限られる。
  */
 function readToken(name: string, fallback: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -91,7 +91,7 @@ function readToken(name: string, fallback: string): string {
  * 新しい読みを取り込む。Seq が進んでいないものは捨てる。
  *
  * 購読とスナップショットの取得が同じ世代・古い世代を重ねて運ぶため、
- * Seq が大きいほうだけを目標にする（受け入れ基準 7.3）。針の巻き戻しを防ぐ。
+ * Seq が大きいほうだけを目標にする。針の巻き戻しを防ぐ。
  */
 function adopt(current: GaugeTarget, incoming: GaugeTarget): GaugeTarget {
   return incoming.seq > current.seq ? incoming : current;
@@ -99,10 +99,6 @@ function adopt(current: GaugeTarget, incoming: GaugeTarget): GaugeTarget {
 
 /**
  * 擬似的な総合使用率を Canvas 2D のタコメータとして描く。
- *
- * 'use client' をこの葉のコンポーネントに置くのは、DashboardGrid と page.tsx へ
- * 広げると Strict Mode が描画を 2 回呼び、作業単位 dashboard-shell の
- * 受け入れ基準 1.4 を破るため（受け入れ基準 10.8）。
  */
 export function GaugePanel(): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -112,7 +108,7 @@ export function GaugePanel(): React.JSX.Element {
   const targetRef = useRef<GaugeTarget>(EMPTY_TARGET);
   const viewRef = useRef({ width: 0, height: 0 });
 
-  // キャンバスの寸法を枠と devicePixelRatio へ追随させる（受け入れ基準 10.1・10.2）。
+  // キャンバスの寸法を枠と devicePixelRatio へ追随させる。
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) {
@@ -123,7 +119,7 @@ export function GaugePanel(): React.JSX.Element {
       const rect = canvas.getBoundingClientRect();
       viewRef.current = { width: rect.width, height: rect.height };
       // 0 のときは属性を書き換えない。描画側は viewRef の 0 を見てフレームを
-      // 飛ばす（受け入れ基準 9.8）。
+      // 飛ばす。
       if (rect.width === 0 || rect.height === 0) {
         return;
       }
@@ -141,7 +137,7 @@ export function GaugePanel(): React.JSX.Element {
 
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
-    // アンマウントで観測を止める（受け入れ基準 10.7）。
+    // アンマウントで観測を止める。
     return () => {
       observer.disconnect();
     };
@@ -149,7 +145,7 @@ export function GaugePanel(): React.JSX.Element {
 
   useEffect(() => {
     // スナップショットより先に購読を始めるのは、取得中に届いたフレームを
-    // 落とさないため（受け入れ基準 7.1）。
+    // 落とさないため。
     const unsubscribe = subscribeMetrics((frame: MetricFrame) => {
       targetRef.current = adopt(targetRef.current, frame.gauge);
     });
@@ -159,11 +155,11 @@ export function GaugePanel(): React.JSX.Element {
         targetRef.current = adopt(targetRef.current, snapshot.metrics.gauge);
       })
       .catch((reason: unknown) => {
-        // 画面にエラーを出さず、針を 0 の位置として開始する（受け入れ基準 7.5）。
+        // 画面にエラーを出さず、針を 0 の位置として開始する。
         console.error('初期スナップショットの取得に失敗した。針を 0 の位置で開始する:', reason);
       });
 
-    // アンマウントで購読を解除する（受け入れ基準 7.4・7.7）。
+    // アンマウントで購読を解除する。
     return unsubscribe;
   }, []);
 
@@ -175,13 +171,13 @@ export function GaugePanel(): React.JSX.Element {
     }
     const ctx = canvas.getContext('2d');
     if (ctx === null) {
-      // 画面にエラーを出さず、枠は空のまま残す（spec.md §5.6）。
+      // 画面にエラーを出さず、枠は空のまま残す。
       console.error('Canvas の 2D コンテキストを取得できない。タコメータの描画を行わない');
       return;
     }
 
     // 色はマウント時に 1 度だけ読む。毎フレーム読むと描画のたびに
-    // スタイル計算が走る（受け入れ基準 10.6）。
+    // スタイル計算が走る。
     const colors: PanelColors = {
       gauge: readToken('--color-accent-gauge', FALLBACK_GAUGE_COLOR),
       nominal: readToken('--color-accent-graph', FALLBACK_NOMINAL_COLOR),
@@ -193,7 +189,7 @@ export function GaugePanel(): React.JSX.Element {
     };
     const fontFamily = readToken('--font-mono', FALLBACK_FONT_FAMILY);
 
-    // 針の現在位置。目標へ毎フレーム漸近させる（受け入れ基準 9.4）。
+    // 針の現在位置。目標へ毎フレーム漸近させる。
     let needle = 0;
     let drawnWidth = -1;
     let drawnHeight = -1;
@@ -208,7 +204,7 @@ export function GaugePanel(): React.JSX.Element {
 
       const view = viewRef.current;
       if (view.width === 0 || view.height === 0) {
-        // 0 除算で NaN を画面へ出さない（受け入れ基準 9.8）。
+        // 0 除算で NaN を画面へ出さない。
         return;
       }
 
@@ -216,7 +212,7 @@ export function GaugePanel(): React.JSX.Element {
       const settled = Math.abs(target.value - needle) < NEEDLE_EPSILON;
       const sameView = view.width === drawnWidth && view.height === drawnHeight;
       if (settled && sameView && target.seq === drawnSeq) {
-        // 止まっている針を描き直さない（受け入れ基準 9.7）。
+        // 止まっている針を描き直さない。
         return;
       }
 
@@ -230,15 +226,14 @@ export function GaugePanel(): React.JSX.Element {
     };
 
     handle = window.requestAnimationFrame(frame);
-    // アンマウントでループを止める（受け入れ基準 10.7）。
+    // アンマウントでループを止める。
     return () => {
       window.cancelAnimationFrame(handle);
     };
   }, []);
 
   // 枠いっぱいに広げる。block にするのは、inline 要素の行下の余白で
-  // 枠がわずかに縦へ溢れ、ページ側にスクロールバーが出るのを防ぐため
-  // （受け入れ基準 10.3）。
+  // 枠がわずかに縦へ溢れ、ページ側にスクロールバーが出るのを防ぐため。
   return <canvas ref={canvasRef} className="block h-full w-full" />;
 }
 
@@ -274,7 +269,7 @@ function render(
   drawReadout(ctx, dial, target, colors, fontFamily);
 }
 
-/** 文字盤の帯を 3 つのゾーンで塗り分ける（受け入れ基準 9.5）。 */
+/** 文字盤の帯を 3 つのゾーンで塗り分ける。 */
 function drawBands(ctx: CanvasRenderingContext2D, dial: DialGeometry, colors: PanelColors): void {
   const width = dial.radius * BAND_WIDTH_RATIO;
   // 帯の中心線に沿って引く。線幅の半分ずつ内外へ広がるため半径から引いておく。
@@ -317,7 +312,7 @@ function drawNeedle(ctx: CanvasRenderingContext2D, dial: DialGeometry, value: nu
 }
 
 /**
- * 使用率の数値とラベルを文字盤の中央に描く（受け入れ基準 9.6）。
+ * 使用率の数値とラベルを文字盤の中央に描く。
  *
  * 画面に出る文字は英語のまま扱う（CLAUDE.md 言語規約）。
  */

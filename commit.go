@@ -9,7 +9,7 @@ import (
 //
 // レーン 0 が主線で、分岐は 1 以上のレーンへ載る。枠 1 つの幅で列が読み取れる
 // 上限として置く。生成器は空きレーンが無いとき分岐しないため、この値が
-// Lane の上界になる(spec.md §6.2)。
+// Lane の上界になる。
 const commitMaxLanes = 4
 
 // commitIDLength は擬似ハッシュの桁数。実物の短縮ハッシュに倣う。
@@ -45,12 +45,12 @@ var (
 
 // newCommit は不変条件を満たす Commit だけを作る。
 //
-// レーンの割り当てと親の選択は commitSource の責務であり、ここでは検査だけを行う
-// (spec.md §6.1)。割り当てをここへ寄せると、生成器の分岐・マージの不具合が
+// レーンの割り当てと親の選択は commitSource の責務であり、ここでは検査だけを行う。
+// 割り当てをここへ寄せると、生成器の分岐・マージの不具合が
 // 黙って握り潰される。
 //
 // parents は複製して取り込む。呼び出し側が生成後にスライスを書き換えても
-// Commit の不変条件が崩れないようにするため(spec.md §7 受け入れ基準 2.6)。
+// Commit の不変条件が崩れないようにするため。
 func newCommit(seq uint64, id string, lane int, parents []uint64, branch, summary string) (Commit, error) {
 	if seq == 0 {
 		return Commit{}, errCommitSeqZero
@@ -111,7 +111,7 @@ func validateParents(seq uint64, parents []uint64) error {
 		return errCommitParents
 	}
 	if len(parents) == 0 && seq != 1 {
-		// 根以外に孤立したコミットを作らない(spec.md §7 受け入れ基準 3.5)。
+		// 根以外に孤立したコミットを作らない。
 		return errCommitParents
 	}
 	for i, p := range parents {

@@ -1,6 +1,6 @@
 /**
  * 3D 散布図のパネル(縦 4 面 + 床)の幾何と、縦面の「奥向きの度合い」(重み)。
- * 描画コンポーネントから切り出した純粋なモジュール(spec §5.2・§6.1)。
+ * 描画コンポーネントから切り出した純粋なモジュール。
  * DOM・React に依存しないのは `node --test` で幾何と重みを検証するため。
  */
 
@@ -37,7 +37,7 @@ function pane(id: PaneId, origin: Vec3, along: Vec3, up: Vec3, fixedAxis: 'x' | 
 const UP_Y = v(0, 1, 0);
 
 // 縦 4 面の along は面の内側から見て左→右(along = 外向き法線 × up)。
-// 重みが正の面に貼った文字がどの視点でも鏡像にならないための向き(spec §6.1 不変条件)。
+// 重みが正の面に貼った文字がどの視点でも鏡像にならないための向き。
 export const PANES: Readonly<Record<PaneId, Pane>> = {
   xNeg: pane('xNeg', v(-1, -1, 1), v(0, 0, -1), UP_Y, 'x', -1),
   xPos: pane('xPos', v(1, -1, -1), v(0, 0, 1), UP_Y, 'x', 1),
@@ -56,7 +56,7 @@ export const GRID_STOPS: readonly number[] = [0, 2 / 3, 4 / 3, 2];
 
 /**
  * 縦 4 面の重み(0〜1)を WALL_IDS の順で out に書く。重み = max(0, −(法線の回転後 z 成分))。
- * 離散的に面を選ばず連続量で決めるのは、自動回転の下で面が入れ替わる瞬間に画が飛ばないようにするため(spec §3 前提 2)。
+ * 離散的に面を選ばず連続量で決めるのは、自動回転の下で面が入れ替わる瞬間に画が飛ばないようにするため。
  */
 export function wallWeights(yaw: number, out: Float64Array): Float64Array {
   const y = Number.isNaN(yaw) ? 0 : yaw;

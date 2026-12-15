@@ -26,7 +26,7 @@ func TestNewCommitKeepsArguments(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.1: ID はちょうど 7 文字の小文字 16 進。
+// ID はちょうど 7 文字の小文字 16 進。
 func TestNewCommitIDFormat(t *testing.T) {
 	tests := map[string]struct {
 		id      string
@@ -58,7 +58,7 @@ func TestNewCommitIDFormat(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.2: Seq の 0・Lane の範囲外・Branch / Summary の空文字と改行。
+// Seq の 0・Lane の範囲外・Branch / Summary の空文字と改行。
 func TestNewCommitInvariantViolation(t *testing.T) {
 	tests := map[string]struct {
 		mutate  func(*uint64, *int, *string, *string)
@@ -107,7 +107,7 @@ func TestNewCommitInvariantViolation(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.3: Parents の異常。
+// Parents の異常。
 func TestNewCommitParentsInvariant(t *testing.T) {
 	tests := map[string]struct {
 		seq     uint64
@@ -141,7 +141,7 @@ func TestNewCommitParentsInvariant(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.6: 渡した Parents スライスの生成後の書き換えが波及しない。
+// 渡した Parents スライスの生成後の書き換えが波及しない。
 func TestNewCommitCopiesParents(t *testing.T) {
 	parents := []uint64{11}
 

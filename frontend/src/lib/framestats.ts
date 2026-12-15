@@ -4,11 +4,6 @@
  * requestAnimationFrame のループを 1 本へ共有するかを実測で決めるために置く。
  * 目視に頼らず数値で判定するための唯一の手段であり、判定の基準は
  * 「いずれかのパネルの p95 が 20 ms を継続して超えるか」である。
- *
- * 仕様の所在（docs/specs/001-dashboard-mvp 配下）:
- * - 計測器そのものと判定基準: 004-metrics-panels/spec.md §5.9・§9
- * - 実行時の有効化と window.nullops の口: 005-framestats-runtime/spec.md §5・§7
- * 以下のコメントで節番号だけを書く箇所は、断りが無ければ 004 の spec.md を指す。
  */
 
 /** 報告を出す周期（ミリ秒）。 */
@@ -18,11 +13,11 @@ const frameReportInterval = 5000;
  * パネルごとに貯めるフレーム間隔の個数の上限。
  *
  * 60 Hz で 10 秒ぶん。頭打ちにするのは、計測器自身が長時間の稼働で
- * メモリを食い潰さないため（spec.md §5.9）。
+ * メモリを食い潰さないため。
  */
 const frameSampleCap = 600;
 
-/** p95 を取る位置。60 Hz で 1 枚落ちが常態化していないかを見る（spec.md §9.3）。 */
+/** p95 を取る位置。60 Hz で 1 枚落ちが常態化していないかを見る。 */
 const P95 = 0.95;
 
 /** パネル 1 つぶんの計測状態。 */
@@ -34,7 +29,7 @@ type PanelStats = {
 };
 
 /**
- * 計測が有効かどうか。既定は無効（005-framestats-runtime spec.md 受け入れ基準 1.1〜1.3）。
+ * 計測が有効かどうか。既定は無効。
  *
  * ビルド種別（process.env.NODE_ENV）で分岐しない。判定したいのは配布ビルドの
  * フレーム間隔であり、開発ビルドは React Strict Mode の二重描画と最小化なしの
@@ -90,7 +85,7 @@ export function recordFrame(panel: string, now: number): void {
   }
   if (now - lastReportAt >= frameReportInterval) {
     lastReportAt = now;
-    // 判定は人間がコンソールで読む（spec.md §9.2）。擬似ダッシュボードの
+    // 判定は人間がコンソールで読む。擬似ダッシュボードの
     // 画面には出さない。
     console.info(frameReport());
   }
@@ -99,7 +94,6 @@ export function recordFrame(panel: string, now: number): void {
 /**
  * パネルごとの計測フレーム数・平均・p95・最大（いずれもミリ秒）を 1 行にまとめる。
  *
- * 005-framestats-runtime spec.md §5.1 が公開 API として宣言する 3 関数の 1 つ。
  * DevTools のコンソールから 5 秒の周期を待たずに読む経路は、この export ではなく
  * 末尾で window.nullops へ載せる同名のプロパティが担う（バンドル後のモジュール
  * スコープはコンソールから触れないため）。
@@ -133,7 +127,7 @@ export function frameReport(): string {
 }
 
 /**
- * 計測の有効・無効を切り替える（005-framestats-runtime spec.md §5.1）。
+ * 計測の有効・無効を切り替える。
  *
  * 無効にするときに標本と報告の時刻を捨てるのは、無効だった区間を跨いだ
  * 間隔が次の測定に混じると mean と max が壊れるため。有効化のたびに
@@ -149,7 +143,7 @@ export function setFrameStatsEnabled(next: boolean): void {
 }
 
 /**
- * DevTools のコンソールから計測を操作するための口（005-framestats-runtime spec.md §5.2）。
+ * DevTools のコンソールから計測を操作するための口。
  *
  * 配布ビルドのウィンドウにはアドレスバーが無く URL のクエリを打てない。
  * localStorage のフラグはリロードを要するうえ次回の起動にも残り、

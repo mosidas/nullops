@@ -349,7 +349,7 @@ func TestRunLeavesNoGoroutine(t *testing.T) {
 }
 
 func TestRunCompletesEmitInFlightOnCancel(t *testing.T) {
-	// キャンセルの時点で実行中だった Emit の 1 回は完了させる(spec.md §5.3)。
+	// キャンセルの時点で実行中だった Emit の 1 回は完了させる。
 	entered := make(chan struct{}, 1)
 	release := make(chan struct{})
 	em := &blockingEmitter{entered: entered, release: release}

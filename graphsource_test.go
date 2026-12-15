@@ -25,7 +25,7 @@ func nextGraph(t *testing.T, s *graphSource) DependencyGraph {
 	return g
 }
 
-// 受け入れ基準 4.1: EventName はつねに "nullops:graph"。
+// EventName はつねに "nullops:graph"。
 func TestGraphSourceEventName(t *testing.T) {
 	s := newTestGraphSource(t)
 	for range 3 {
@@ -36,7 +36,7 @@ func TestGraphSourceEventName(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.2・12.2: Interval はつねに 1000 ミリ秒(毎秒 1 回以下)。
+// Interval はつねに 1000 ミリ秒(毎秒 1 回以下)。
 func TestGraphSourceInterval(t *testing.T) {
 	s := newTestGraphSource(t)
 	for range 3 {
@@ -48,7 +48,7 @@ func TestGraphSourceInterval(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.3・4.4: Nodes の長さが graphNodeCount で、Seq が 1 ずつ増える。
+// Nodes の長さが graphNodeCount で、Seq が 1 ずつ増える。
 func TestGraphSourceNextLengthAndSeq(t *testing.T) {
 	s := newTestGraphSource(t)
 	for i := uint64(1); i <= 10; i++ {
@@ -62,7 +62,7 @@ func TestGraphSourceNextLengthAndSeq(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.5: rnd が nil の newGraphSource は panic する。
+// rnd が nil の newGraphSource は panic する。
 func TestNewGraphSourcePanicsOnNilRand(t *testing.T) {
 	defer func() {
 		if recover() == nil {
@@ -72,7 +72,7 @@ func TestNewGraphSourcePanicsOnNilRand(t *testing.T) {
 	newGraphSource(nil)
 }
 
-// 受け入れ基準 4.6: Next と Snapshot の並行呼び出しでデータ競合を起こさない。
+// Next と Snapshot の並行呼び出しでデータ競合を起こさない。
 //
 // go test -race で走らせたときに意味を持つ。
 func TestGraphSourceConcurrentAccess(t *testing.T) {
@@ -97,7 +97,7 @@ func TestGraphSourceConcurrentAccess(t *testing.T) {
 	wg.Wait()
 }
 
-// 受け入れ基準 5.5・5.6・6.4・6.5: 1000 回連続で生成しても
+// 1000 回連続で生成しても
 // グラフの不変条件・基幹エッジの存在・ノード集合の不変を保つ。
 func TestGraphSourceInvariantsOverManyFrames(t *testing.T) {
 	const frames = 1000
@@ -166,7 +166,7 @@ func TestGraphSourceInvariantsOverManyFrames(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 6.1: 毎フレーム少なくとも 1 つのノードの座標が変わる。
+// 毎フレーム少なくとも 1 つのノードの座標が変わる。
 func TestGraphSourceNodesMoveEveryFrame(t *testing.T) {
 	s := newTestGraphSource(t)
 	prev := nextGraph(t, s)
@@ -187,7 +187,7 @@ func TestGraphSourceNodesMoveEveryFrame(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 6.2: 100 回のあいだにエッジの本数が変わるフレームが 1 回以上ある。
+// 100 回のあいだにエッジの本数が変わるフレームが 1 回以上ある。
 func TestGraphSourceEdgeCountChanges(t *testing.T) {
 	s := newTestGraphSource(t)
 	prev := len(nextGraph(t, s).Edges)
@@ -204,7 +204,7 @@ func TestGraphSourceEdgeCountChanges(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 6.3: 1000 回のあいだにいずれかのノードの Health が変わる。
+// 1000 回のあいだにいずれかのノードの Health が変わる。
 //
 // 遷移が ok → warn → down / ok の順を守っていることも併せて見る。
 func TestGraphSourceHealthChanges(t *testing.T) {
@@ -220,7 +220,7 @@ func TestGraphSourceHealthChanges(t *testing.T) {
 				continue
 			}
 			changed = true
-			// ok と down を直接行き来させない(spec.md §6.6)。
+			// ok と down を直接行き来させない。
 			if (before == HealthOK && after == HealthDown) || (before == HealthDown && after == HealthOK) {
 				t.Fatalf("フレーム %d: 段階を飛ばして遷移した: %q → %q", f, before, after)
 			}
@@ -233,7 +233,7 @@ func TestGraphSourceHealthChanges(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.6・5.5: Snapshot は内部状態を変えず、内部と別の配列を返す。
+// Snapshot は内部状態を変えず、内部と別の配列を返す。
 func TestGraphSourceSnapshotIsolation(t *testing.T) {
 	s := newTestGraphSource(t)
 	for range 5 {
@@ -261,7 +261,7 @@ func TestGraphSourceSnapshotIsolation(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 7.4: Next を 1 度も呼んでいなくても Nodes が揃っている。
+// Next を 1 度も呼んでいなくても Nodes が揃っている。
 //
 // App.Snapshot が startup の直後(最初の送出より前)に呼ばれる場合に効く。
 func TestGraphSourceInitialSnapshot(t *testing.T) {
@@ -281,7 +281,7 @@ func TestGraphSourceInitialSnapshot(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 5.5・5.6・6.4: 種を変えても不変条件が保たれる。
+// 種を変えても不変条件が保たれる。
 //
 // 上のテストは種 1 の 1 本の履歴しか見ない。規則が特定の乱数列にだけ
 // 依存していないことを、複数の種で確かめる。
@@ -308,7 +308,7 @@ func TestGraphSourceInvariantsAcrossSeeds(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 12.3: 1 フレームの対象数が固定の上限に収まる。
+// 1 フレームの対象数が固定の上限に収まる。
 //
 // ノードは graphNodeCount、エッジは基幹と揺らぎの候補の合計を超えない。
 func TestGraphSourceBoundedSize(t *testing.T) {
@@ -325,7 +325,7 @@ func TestGraphSourceBoundedSize(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 1.1・1.2・1.3: ノード数が 36 個(graphNodeCount)であること。
+// ノード数が 36 個(graphNodeCount)であること。
 func TestGraphSourceNodeCountIs36(t *testing.T) {
 	if graphNodeCount != 36 {
 		t.Fatalf("graphNodeCount が 36 でない: %d", graphNodeCount)
@@ -344,7 +344,7 @@ func TestGraphSourceNodeCountIs36(t *testing.T) {
 	}
 }
 
-// assertSparseAnchors は受け入れ基準 2.1・2.2・2.3 を検証する。
+// assertSparseAnchors は錨の配置に疎密があることを検証する。
 //
 // s の初期状態(newGraphSource 直後)の錨集合について、角度間隔が一様でなく、
 // 距離の標本標準偏差が一定以上あり、密な組・疎な組が両方存在することを確かめる。
@@ -425,12 +425,11 @@ func assertSparseAnchors(t *testing.T, s *graphSource) {
 	}
 }
 
-// 受け入れ基準 2.1・2.2・2.3。
 func TestGraphSourceAnchorsAreSparse(t *testing.T) {
 	assertSparseAnchors(t, newTestGraphSource(t))
 }
 
-// 受け入れ基準 2.5: 異なる種でも 2.1〜2.3 を満たす。
+// 異なる種でも 2.1〜2.3 を満たす。
 func TestGraphSourceInvariantsAcrossSeedsSparseness(t *testing.T) {
 	for seed := int64(1); seed <= 20; seed++ {
 		s := newGraphSource(rand.New(rand.NewSource(seed)))
@@ -438,8 +437,8 @@ func TestGraphSourceInvariantsAcrossSeedsSparseness(t *testing.T) {
 	}
 }
 
-// TestGraphSourceClusterAngleNotUniform は受け入れ基準 2.1〜2.3 の抜け穴
-// (クラスタ内部だけが等角に並ぶ)を補うホワイトボックステスト(中継役指示)。
+// TestGraphSourceClusterAngleNotUniform は assertSparseAnchors の抜け穴
+// (クラスタ内部だけが等角に並ぶ)を補うホワイトボックステスト。
 //
 // 各クラスタの非ハブノードの錨をクラスタ中心からの相対角度でソートし、
 // 隣接角度差が完全に均一でないことを確かめる(角度が rnd で独立に選ばれる
@@ -487,7 +486,7 @@ func TestGraphSourceClusterAngleNotUniform(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.4: Next を 1000 回呼んでも非公開の錨座標が変わらない。
+// Next を 1000 回呼んでも非公開の錨座標が変わらない。
 func TestGraphSourceAnchorsInvariantOverManyFrames(t *testing.T) {
 	s := newTestGraphSource(t)
 
@@ -507,7 +506,7 @@ func TestGraphSourceAnchorsInvariantOverManyFrames(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 3.1・3.2・3.3: 各クラスタでハブのオフセット半径が 0、
+// 各クラスタでハブのオフセット半径が 0、
 // 非ハブは 0 より真に大きく spread 以下。
 func TestGraphSourceHubOffsetIsZero(t *testing.T) {
 	s := newTestGraphSource(t)
@@ -536,7 +535,7 @@ func TestGraphSourceHubOffsetIsZero(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.1: 基幹エッジの本数がちょうど 35 本(36 ノードの全域木)。
+// 基幹エッジの本数がちょうど 35 本(36 ノードの全域木)。
 func TestGraphSourceCoreEdgeCount(t *testing.T) {
 	if len(graphCoreEdges) != 35 {
 		t.Fatalf("基幹エッジの本数が 35 でない: %d", len(graphCoreEdges))
@@ -573,7 +572,7 @@ func isConnected(n int, edges []graphEdgeSpec) bool {
 	return true
 }
 
-// 受け入れ基準 4.2: Next を 1000 回呼ぶ間、基幹エッジだけで見たグラフが
+// Next を 1000 回呼ぶ間、基幹エッジだけで見たグラフが
 // つねに連結である。
 //
 // graphCoreEdges(パッケージ変数)自体は乱数に依存せず不変なので、それだけを
@@ -623,7 +622,7 @@ func TestGraphSourceCoreEdgesAlwaysConnected(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.3: Next を 1000 回呼ぶ間、Edges の本数が 71 本以下。
+// Next を 1000 回呼ぶ間、Edges の本数が 71 本以下。
 func TestGraphSourceEdgeCountUpperBound(t *testing.T) {
 	s := newTestGraphSource(t)
 	const maxEdges = 71
@@ -635,9 +634,8 @@ func TestGraphSourceEdgeCountUpperBound(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.4: Next を 100 回呼ぶ間、Edges の本数が変化するフレームが
-// 1 回以上ある(TestGraphSourceEdgeCountChanges と同内容だが、Requirement 4
-// の観点で明示的に持つ)。
+// Next を 100 回呼ぶ間、Edges の本数が変化するフレームが
+// 1 回以上ある(TestGraphSourceEdgeCountChanges と同内容)。
 func TestGraphSourceEdgeCountVariesAcrossFrames(t *testing.T) {
 	s := newTestGraphSource(t)
 	prev := len(nextGraph(t, s).Edges)

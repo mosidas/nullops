@@ -10,14 +10,14 @@ import (
 
 // newTestMetricSource は種を固定した生成器を作る。
 //
-// 種を固定するのは、値の時間変化に関する受け入れ基準(Requirement 3・4.7)を
+// 種を固定するのは、値の時間変化に関する検査を
 // 再現可能にするため。複数の種で回す検査は seed を引数で変える。
 func newTestMetricSource(t *testing.T, capacity int, seed int64) *metricSource {
 	t.Helper()
 	return newMetricSource(capacity, rand.New(rand.NewSource(seed)))
 }
 
-// 受け入れ基準 1.1・1.2: イベント名と送出間隔はつねに同じ値。
+// イベント名と送出間隔はつねに同じ値。
 func TestMetricSourceEventNameAndInterval(t *testing.T) {
 	s := newTestMetricSource(t, 8, 1)
 	for range 3 {
@@ -31,7 +31,7 @@ func TestMetricSourceEventNameAndInterval(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 1.3・1.4・3.4・4.6: 戻り値の型と Seq の連番、Series と Values の対応。
+// 戻り値の型と Seq の連番、Series と Values の対応。
 func TestMetricSourceNextReturnsFrameWithIncrementingSeq(t *testing.T) {
 	s := newTestMetricSource(t, 8, 2)
 	for i := uint64(1); i <= 5; i++ {
@@ -52,7 +52,7 @@ func TestMetricSourceNextReturnsFrameWithIncrementingSeq(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 1.5: 事前条件違反は panic する。
+// 事前条件違反は panic する。
 func TestNewMetricSourcePanicsOnInvalidArguments(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -75,7 +75,7 @@ func TestNewMetricSourcePanicsOnInvalidArguments(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 1.6: Next と Snapshot の並行呼び出しでデータ競合を起こさない。
+// Next と Snapshot の並行呼び出しでデータ競合を起こさない。
 func TestMetricSourceConcurrentNextAndSnapshot(t *testing.T) {
 	s := newTestMetricSource(t, 16, 3)
 
@@ -102,7 +102,7 @@ func TestMetricSourceConcurrentNextAndSnapshot(t *testing.T) {
 	wg.Wait()
 }
 
-// 受け入れ基準 1.7・1.8: 保持件数の上限と、古い順・内部と別配列で返すこと。
+// 保持件数の上限と、古い順・内部と別配列で返すこと。
 func TestMetricSourceSnapshotKeepsCapacityAndOrder(t *testing.T) {
 	const capacity = 5
 	s := newTestMetricSource(t, capacity, 4)
@@ -124,7 +124,7 @@ func TestMetricSourceSnapshotKeepsCapacityAndOrder(t *testing.T) {
 		t.Errorf("最新の Seq = %d, 期待 %d", last, capacity*3)
 	}
 
-	// 内部と別の配列であること(受け入れ基準 1.8・5.5)。
+	// 内部と別の配列であること。
 	got.Points[0].Seq = 9999
 	got.Points[0].Values[0] = 42.0
 	again := s.Snapshot()
@@ -136,7 +136,7 @@ func TestMetricSourceSnapshotKeepsCapacityAndOrder(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 5.2: Next を 1 度も呼んでいない時点の Snapshot。
+// Next を 1 度も呼んでいない時点の Snapshot。
 func TestMetricSourceSnapshotBeforeFirstNext(t *testing.T) {
 	s := newTestMetricSource(t, 8, 5)
 	got := s.Snapshot()
@@ -155,7 +155,7 @@ func TestMetricSourceSnapshotBeforeFirstNext(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 5.3: Snapshot は内部状態を変化させない。
+// Snapshot は内部状態を変化させない。
 func TestMetricSourceSnapshotDoesNotAdvance(t *testing.T) {
 	s := newTestMetricSource(t, 8, 6)
 	for range 3 {
@@ -186,7 +186,7 @@ func TestMetricSourceSnapshotDoesNotAdvance(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 3.1・3.3・3.5・4.5: 1000 フレームを通しての不変条件。
+// 1000 フレームを通しての不変条件。
 //
 // 種を変えて複数回回すのは、1 つの種でだけ成り立つ性質を通さないため。
 func TestMetricSourceKeepsInvariantsOverManyFrames(t *testing.T) {
@@ -234,7 +234,7 @@ func TestMetricSourceKeepsInvariantsOverManyFrames(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 3.2: 100 フレームのあいだに各系列が 1 回以上変化する。
+// 100 フレームのあいだに各系列が 1 回以上変化する。
 func TestMetricSourceSeriesChangeWithin100Frames(t *testing.T) {
 	for _, seed := range []int64{1, 7, 42, 1234, 99999} {
 		s := newTestMetricSource(t, 128, seed)
@@ -258,7 +258,7 @@ func TestMetricSourceSeriesChangeWithin100Frames(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.7: 1000 フレームのあいだにゾーンが 1 回以上変化する。
+// 1000 フレームのあいだにゾーンが 1 回以上変化する。
 func TestMetricSourceGaugeZoneChangesWithin1000Frames(t *testing.T) {
 	for _, seed := range []int64{1, 7, 42, 1234, 99999} {
 		s := newTestMetricSource(t, 32, seed)

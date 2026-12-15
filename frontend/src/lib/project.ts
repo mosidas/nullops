@@ -10,7 +10,7 @@ export type ProjectedCloud = { sx: Float32Array; sy: Float32Array; depth: Float3
  * ピッチ(X 軸まわりの固定の回転角)。点群を斜め上から見た画にする。
  *
  * 符号と向きの対応: 正の値で床(y = -1)を上から見下ろす(奥の辺 z = -1 が画面で上に来る)。
- * 負にすると床を下から見上げる向きになり、床のパネルと格子を描くと参考画像と逆になる(spec.md §6.8)。
+ * 負にすると床を下から見上げる向きになり、床のパネルと格子を描くと参考画像と逆になる。
  * 0 にすると Y 軸まわりの回転だけになり、回っても厚みが読み取れず平面に見える。
  */
 export const SCATTER_PITCH = 0.42;
@@ -23,13 +23,13 @@ export const SCATTER_PITCH = 0.42;
  */
 const FOCAL = 3.2;
 
-/** 描画領域の短辺に対する点群の広がり。1.0 にすると枠の縁に点が触れる。ラベルの画像の寸法にも使うため export する(spec.md §5.3)。 */
+/** 描画領域の短辺に対する点群の広がり。1.0 にすると枠の縁に点が触れる。ラベルの画像の寸法にも使うため export する。 */
 export const FILL = 0.78;
 
 /**
  * モデル座標の 1 点を、回転と透視投影を経てキャンバス座標へ落とす。
  *
- * 純関数であり、同じ引数につねに同じ値を `out` に書く(spec.md §5.3)。
+ * 純関数であり、同じ引数につねに同じ値を `out` に書く。
  * 戻り値を新しく作らず `out` を上書きして返すのは、毎フレーム点数ぶんのオブジェクトを
  * 生成して GC を誘発しないため(CLAUDE.md「再描画のたびに新しいオブジェクトを作らない」)。
  * 第 1 引数を `Vec3` にしているのは、点群の `ScatterPoint` と軸線の端点を同じ関数で投影するため。
@@ -79,9 +79,9 @@ export function createProjectedCloud(capacity: number): ProjectedCloud {
 /**
  * 点群を一括で投影し、`out` の typed array へ書く。
  *
- * `projectPoint` と同じ変換だが、三角関数は先頭で 4 回だけ評価する(spec.md §5.3)。
+ * `projectPoint` と同じ変換だが、三角関数は先頭で 4 回だけ評価する。
  * 点ごとに `projectPoint` を呼ぶと三角関数が点数 × 4 回になるため、点群ではこちらを使う。
- * `scale` は点の大きさを帯で決めるため書かない(§6.4)。
+ * `scale` は点の大きさを帯で決めるため書かない。
  */
 export function projectPoints(
   points: readonly Vec3[],
@@ -101,7 +101,7 @@ export function projectPoints(
   const capacity = out.sx.length;
   let length = points.length;
   if (length > capacity) {
-    // 容量不足はプログラマの誤りだが、画面を止めないよう書ける範囲だけ書く(spec.md §5.3)。
+    // 容量不足はプログラマの誤りだが、画面を止めないよう書ける範囲だけ書く。
     console.error('projectPoints: 器の容量が点数に足りない', capacity, length);
     length = capacity;
   }
@@ -122,11 +122,11 @@ export function projectPoints(
 
 /**
  * 点群を `axis` の座標を `value` に固定した面へ直交投影してから、`projectPoints` と同じ変換で `out` に書く。
- * `stride` 個おきに 1 点を採る(影の間引き。spec.md §5.4)。
+ * `stride` 個おきに 1 点を採る(影の間引き)。
  *
  * `projectPoints` を呼び直さず同じ式を書いているのは、点を面へ落とす置き換えを点ごとに
  * 分岐せずに済ませるため(`axis` の判定をループの外で 3 つの係数に畳む)。
- * 三角関数は先頭で 4 回だけ評価する(Requirement 4.4)。
+ * 三角関数は先頭で 4 回だけ評価する。
  */
 export function projectPointsOnto(
   points: readonly Vec3[],
@@ -138,7 +138,7 @@ export function projectPointsOnto(
   view: { width: number; height: number },
   out: ProjectedCloud,
 ): void {
-  // 不正な stride は 1 として扱い、画面を止めない(Requirement 4.2)。
+  // 不正な stride は 1 として扱い、画面を止めない。
   const step = Number.isInteger(stride) && stride >= 1 ? stride : 1;
   // 固定する成分だけ係数を 0 にし、その軸の値を value で置く。
   const keepX = axis === 'x' ? 0 : 1;
@@ -159,7 +159,7 @@ export function projectPointsOnto(
   const capacity = out.sx.length;
   let length = Math.ceil(points.length / step);
   if (length > capacity) {
-    // 容量不足はプログラマの誤りだが、画面を止めないよう書ける範囲だけ書く(Requirement 4.3)。
+    // 容量不足はプログラマの誤りだが、画面を止めないよう書ける範囲だけ書く。
     console.error('projectPointsOnto: 器の容量が点数に足りない', capacity, length);
     length = capacity;
   }

@@ -24,7 +24,7 @@ function draggedOrbit(dyPx: number): Orbit {
 }
 
 describe('createOrbit(初期値)', () => {
-  it('auto・yaw 0・pitch SCATTER_PITCH・復帰完了で始まる(Requirement 1.3・8.1)', () => {
+  it('auto・yaw 0・pitch SCATTER_PITCH・復帰完了で始まる', () => {
     const orbit = createOrbit();
     assert.equal(orbit.mode, 'auto');
     assert.equal(orbit.yaw, 0);
@@ -34,7 +34,7 @@ describe('createOrbit(初期値)', () => {
 });
 
 describe('advanceOrbit(自動回転)', () => {
-  it('auto ではヨーが 0.24 × 秒 だけ増える(Requirement 2.1)', () => {
+  it('auto ではヨーが 0.24 × 秒 だけ増える', () => {
     const orbit = createOrbit();
     advanceOrbit(orbit, 50);
     assert.ok(Math.abs(orbit.yaw - 0.05 * YAW_RATE_RAD_PER_SEC) < 1e-12);
@@ -57,7 +57,7 @@ describe('advanceOrbit(自動回転)', () => {
     assert.equal(nan.yaw, 0);
   });
 
-  it('drag 中はヨー・ピッチを変えない(Requirement 2.2・§6.1 不変条件)', () => {
+  it('drag 中はヨー・ピッチを変えない', () => {
     const orbit = draggedOrbit(20);
     const { yaw, pitch } = orbit;
     advanceOrbit(orbit, 100);
@@ -67,7 +67,7 @@ describe('advanceOrbit(自動回転)', () => {
 });
 
 describe('beginDrag / dragBy', () => {
-  it('dragBy はヨーに dx × 0.01、ピッチに dy × 0.01 を足す(Requirement 2.1・2.2)', () => {
+  it('dragBy はヨーに dx × 0.01、ピッチに dy × 0.01 を足す', () => {
     const orbit = createOrbit();
     beginDrag(orbit);
     assert.equal(orbit.mode, 'drag');
@@ -76,7 +76,7 @@ describe('beginDrag / dragBy', () => {
     assert.ok(Math.abs(orbit.pitch - (SCATTER_PITCH - 5 * DRAG_RAD_PER_PX)) < 1e-12);
   });
 
-  it('ピッチを ±PITCH_LIMIT に切り詰め、超過しても反転しない(Requirement 2.3)', () => {
+  it('ピッチを ±PITCH_LIMIT に切り詰め、超過しても反転しない', () => {
     const up = draggedOrbit(100000);
     assert.equal(up.pitch, PITCH_LIMIT);
     dragBy(up, 0, 1);
@@ -86,7 +86,7 @@ describe('beginDrag / dragBy', () => {
     assert.equal(down.pitch, -PITCH_LIMIT);
   });
 
-  it('dx・dy の NaN・Infinity は 0 として扱う(§5.2 エラー)', () => {
+  it('dx・dy の NaN・Infinity は 0 として扱う', () => {
     const orbit = createOrbit();
     beginDrag(orbit);
     dragBy(orbit, Number.NaN, Number.POSITIVE_INFINITY);
@@ -97,14 +97,14 @@ describe('beginDrag / dragBy', () => {
     assert.equal(orbit.pitch, SCATTER_PITCH);
   });
 
-  it('auto 中の dragBy は無視する(Requirement 2.4)', () => {
+  it('auto 中の dragBy は無視する', () => {
     const orbit = createOrbit();
     dragBy(orbit, 100, 100);
     assert.equal(orbit.yaw, 0);
     assert.equal(orbit.pitch, SCATTER_PITCH);
   });
 
-  it('復帰途中の beginDrag はその時点のピッチで止まる(Requirement 3.6)', () => {
+  it('復帰途中の beginDrag はその時点のピッチで止まる', () => {
     const orbit = draggedOrbit(50);
     endDrag(orbit);
     advanceOrbit(orbit, 100);
@@ -118,7 +118,7 @@ describe('beginDrag / dragBy', () => {
 });
 
 describe('endDrag と復帰', () => {
-  it('endDrag でヨーを保ち、次の advanceOrbit から待ち時間なしにヨーが進む(Requirement 3.1・3.2)', () => {
+  it('endDrag でヨーを保ち、次の advanceOrbit から待ち時間なしにヨーが進む', () => {
     const orbit = createOrbit();
     beginDrag(orbit);
     dragBy(orbit, 30, 0);
@@ -130,7 +130,7 @@ describe('endDrag と復帰', () => {
     assert.ok(orbit.yaw > yawAtRelease);
   });
 
-  it('累計 1500 ms 未満では始点と SCATTER_PITCH の間にあり単調に近づく(Requirement 3.3・3.4)', () => {
+  it('累計 1500 ms 未満では始点と SCATTER_PITCH の間にあり単調に近づく', () => {
     const orbit = draggedOrbit(60);
     const from = orbit.pitch;
     endDrag(orbit);
@@ -146,7 +146,7 @@ describe('endDrag と復帰', () => {
     }
   });
 
-  it('1500 ms 到達でちょうど SCATTER_PITCH になる(Requirement 3.5)', () => {
+  it('1500 ms 到達でちょうど SCATTER_PITCH になる', () => {
     const orbit = draggedOrbit(60);
     endDrag(orbit);
     for (let total = 0; total < RETURN_MS; total += 100) {
@@ -170,7 +170,7 @@ describe('endDrag と復帰', () => {
     assert.ok(Math.abs(orbit.pitch - expected) < 1e-12);
   });
 
-  it('auto 中の endDrag は何もしない(冪等。Requirement 3.7)', () => {
+  it('auto 中の endDrag は何もしない(冪等)', () => {
     const orbit = draggedOrbit(60);
     endDrag(orbit);
     advanceOrbit(orbit, 100);
@@ -184,7 +184,7 @@ describe('endDrag と復帰', () => {
 });
 
 describe('不変条件', () => {
-  it('全関数が引数の orbit をその場で更新し、戻り値を持たない(§5.2)', () => {
+  it('全関数が引数の orbit をその場で更新し、戻り値を持たない', () => {
     const orbit = createOrbit();
     assert.equal(advanceOrbit(orbit, 16), undefined);
     assert.equal(beginDrag(orbit), undefined);
@@ -193,7 +193,7 @@ describe('不変条件', () => {
     assert.equal(orbit.mode, 'auto');
   });
 
-  it('どの操作の後でも pitch は範囲内で yaw・pitch は有限値(§6.1)', () => {
+  it('どの操作の後でも pitch は範囲内で yaw・pitch は有限値', () => {
     const orbit = createOrbit();
     beginDrag(orbit);
     dragBy(orbit, Number.POSITIVE_INFINITY, -1e9);

@@ -173,7 +173,7 @@ func TestScatterSourceTerrain(t *testing.T) {
 	s := newTestScatterSource(t, pointCount)
 	first := s.Next().(ScatterCloud)
 
-	t.Run("3.1 高さ場に載り床と天井の間にある", func(t *testing.T) {
+	t.Run("高さ場に載り床と天井の間にある", func(t *testing.T) {
 		phase := phaseOfSeq(first.Seq)
 		for i, p := range first.Points {
 			if p.S != 0 {
@@ -189,7 +189,7 @@ func TestScatterSourceTerrain(t *testing.T) {
 		}
 	})
 
-	t.Run("3.7 C が高さの正規化に一致する", func(t *testing.T) {
+	t.Run("C が高さの正規化に一致する", func(t *testing.T) {
 		for i, p := range first.Points {
 			if p.S != 0 {
 				continue
@@ -206,7 +206,7 @@ func TestScatterSourceTerrain(t *testing.T) {
 		frames = append(frames, s.Next().(ScatterCloud))
 	}
 
-	t.Run("3.4 100 回の Next で (x, z) が変わらない", func(t *testing.T) {
+	t.Run("100 回の Next で (x, z) が変わらない", func(t *testing.T) {
 		for f := range 100 {
 			for i, p := range frames[f].Points {
 				if p.S != 0 {
@@ -220,7 +220,7 @@ func TestScatterSourceTerrain(t *testing.T) {
 		}
 	})
 
-	t.Run("3.6 121 回目の高さが 1 回目に戻る", func(t *testing.T) {
+	t.Run("121 回目の高さが 1 回目に戻る", func(t *testing.T) {
 		last := frames[119]
 		if last.Seq != 121 {
 			t.Fatalf("Seq が 121 ではない: %d", last.Seq)
@@ -240,7 +240,7 @@ func TestScatterSourceSphere(t *testing.T) {
 	s := newTestScatterSource(t, 600)
 	for range 7 {
 		cloud := s.Next().(ScatterCloud)
-		t.Run("3.2 中心からの距離が半径に等しい", func(t *testing.T) {
+		t.Run("中心からの距離が半径に等しい", func(t *testing.T) {
 			for i, p := range cloud.Points {
 				if p.S != 1 {
 					continue
@@ -251,7 +251,7 @@ func TestScatterSourceSphere(t *testing.T) {
 				}
 			}
 		})
-		t.Run("3.7 C が緯度に一致する", func(t *testing.T) {
+		t.Run("C が緯度に一致する", func(t *testing.T) {
 			for i, p := range cloud.Points {
 				if p.S != 1 {
 					continue
@@ -270,7 +270,7 @@ func TestScatterSourceTorus(t *testing.T) {
 	for range 7 {
 		cloud := s.Next().(ScatterCloud)
 		phase := phaseOfSeq(cloud.Seq)
-		t.Run("3.3 トーラス面からの距離が許容誤差内", func(t *testing.T) {
+		t.Run("トーラス面からの距離が許容誤差内", func(t *testing.T) {
 			for i, p := range cloud.Points {
 				if p.S != 2 {
 					continue
@@ -282,7 +282,7 @@ func TestScatterSourceTorus(t *testing.T) {
 				}
 			}
 		})
-		t.Run("3.7 C が環に沿った角度と位相の和に一致する", func(t *testing.T) {
+		t.Run("C が環に沿った角度と位相の和に一致する", func(t *testing.T) {
 			for i, p := range cloud.Points {
 				if p.S != 2 {
 					continue

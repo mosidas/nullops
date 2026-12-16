@@ -7,11 +7,11 @@ import { loadSnapshot, subscribeLog } from '../lib/feed';
 // このパネルだけ framestats の recordFrame を呼ばない。描画が DOM と React の
 // 再描画で進み requestAnimationFrame のループを持たないため、記録できるのは
 // フレーム間隔ではなくログイベントの到着間隔（数百ミリ秒）になる。それを
-// 同じ報告へ混ぜると p95 20 ms の判定基準（spec.md §9.3）が常に不合格を指し、
+// 同じ報告へ混ぜると p95 20 ms の判定基準が常に不合格を指し、
 // 判断の材料を壊す。このパネルが主スレッドを占める影響は、同じスレッドで回る
 // 他 5 パネルのフレーム間隔の悪化として現れるので取りこぼさない。
 
-// 表示行数の上限。古い行から捨てる（spec.md §7 Requirement 2.6）。
+// 表示行数の上限。古い行から捨てる。
 const MAX_LINES = 300;
 
 /**
@@ -41,13 +41,13 @@ function compareSeq(a: main.LogLine, b: main.LogLine): number {
   return a.seq - b.seq;
 }
 
-// 下端から何ピクセル以内なら「追従中」と見なすか（spec.md §7 Requirement 2.7）。
+// 下端から何ピクセル以内なら「追従中」と見なすか。
 // 0 にしないのは、行の高さの端数やズーム倍率で scrollTop が下端ちょうどに
 // ならないことがあり、追従が外れて止まって見えるため。
 const FOLLOW_THRESHOLD_PX = 16;
 
-// 重大度ごとの文字色。トークンの正本は globals.css の @theme で、ここには色の直値を書かない
-// （spec.md §6.6）。クラス名を文字列連結で組み立てないのは、Tailwind が原文から
+// 重大度ごとの文字色。トークンの正本は globals.css の @theme で、ここには色の直値を書かない。
+// クラス名を文字列連結で組み立てないのは、Tailwind が原文から
 // クラス名を拾うため、動的に作った名前が出力に含まれないため。
 const LEVEL_CLASS: Record<string, string> = {
   info: 'text-level-info',
@@ -56,7 +56,7 @@ const LEVEL_CLASS: Record<string, string> = {
   debug: 'text-level-debug',
 };
 
-// 未知の重大度は本文と同じ色にする。画面にエラーを出さない（spec.md §8）。
+// 未知の重大度は本文と同じ色にする。画面にエラーを出さない。
 const LEVEL_CLASS_FALLBACK = 'text-text-dim';
 
 // 時刻の表記。行ごとに Intl のインスタンスを作らないため、モジュールの定数として持つ。
@@ -71,7 +71,7 @@ const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', {
 // （CLAUDE.md TypeScript 規約。行の追加は 1 秒に数回起きる）。
 function renderLine(line: main.LogLine): React.JSX.Element {
   return (
-    // 各列を固定幅にするのは、列の左端を行によらず揃えるため（spec.md §3 前提 4）。
+    // 各列を固定幅にするのは、列の左端を行によらず揃えるため。
     // tabular-nums は等幅数字を選び、時刻の桁が動くのを防ぐ。
     // 本文を折り返すのは、1 行が長いときに枠へ横スクロールを出さないため。
     <li key={line.seq} className="flex gap-2 font-mono text-xs leading-5">
@@ -103,8 +103,8 @@ export function LogStreamPanel(): React.JSX.Element {
         setLines((prev) => mergeBySeq(snapshot.log, prev));
       })
       .catch((reason: unknown) => {
-        // 画面にエラーを出さず 0 行で開始する。以後の差分イベントで表示は埋まる
-        // （spec.md §5.6）。擬似ダッシュボードに本物のエラー表示を出すと、
+        // 画面にエラーを出さず 0 行で開始する。以後の差分イベントで表示は埋まる。
+        // 擬似ダッシュボードに本物のエラー表示を出すと、
         // 実在の障害と見分けがつかなくなるため。
         console.error('初期スナップショットの取得に失敗した。0 行で開始する:', reason);
       });

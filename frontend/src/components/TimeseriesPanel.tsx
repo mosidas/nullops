@@ -12,15 +12,15 @@ const PANEL_NAME = 'timeseries';
 /**
  * 保持する点の上限。Go 側の `appMetricCapacity` と対にする。
  *
- * 長時間の稼働で配列が伸び続けないようにするため（受け入れ基準 7.8）。
+ * 長時間の稼働で配列が伸び続けないようにするため。
  */
 const MAX_POINTS = 240;
 
 /**
- * トークンの解決に失敗したときの退避先（受け入れ基準 10.5）。
+ * トークンの解決に失敗したときの退避先。
  *
  * 16 進の直値を置かないのは、色の正本を globals.css の @theme に一本化する
- * 規律のため（受け入れ基準 10.4）。unit #2・#3 が採った折衷を踏襲する。
+ * 規律のため。Scatter3DPanel.tsx・DependencyGraphPanel.tsx と同じ折衷を採る。
  */
 const FALLBACK_SERIES_COLORS = ['aqua', 'deepskyblue', 'red'];
 const FALLBACK_BORDER_COLOR = 'gray';
@@ -31,7 +31,7 @@ const FALLBACK_FONT_FAMILY = 'monospace';
 
 /**
  * 系列ごとの色のトークン。並びは Go 側の `metricSeriesSpecs`
- * （throughput / latency / errors）と対にする（spec.md §6.8）。
+ * （throughput / latency / errors）と対にする。
  */
 const SERIES_COLOR_TOKENS = ['--color-accent-line', '--color-level-info', '--color-level-error'];
 
@@ -72,7 +72,7 @@ const EMPTY_STATE: SeriesState = { points: [], series: [] };
  * @theme のトークンを実行時に解決する。
  *
  * Canvas 2D は CSS クラスを解釈せず色文字列を要求するため、トークンへ従う
- * 手段が getComputedStyle による解決に限られる（spec.md §3 前提 6）。
+ * 手段が getComputedStyle による解決に限られる。
  */
 function readToken(name: string, fallback: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -83,7 +83,7 @@ function readToken(name: string, fallback: string): string {
  * 新しい点を取り込む。同じ Seq は 1 件だけ残し、古い側から溢れさせる。
  *
  * 購読とスナップショットの取得が同じ世代を重ねて運ぶため、Seq を鍵に
- * 併合する（受け入れ基準 7.2）。
+ * 併合する。
  */
 function mergePoints(current: main.MetricPoint[], incoming: readonly main.MetricPoint[]): main.MetricPoint[] {
   if (incoming.length === 0) {
@@ -113,10 +113,6 @@ function mergePoints(current: main.MetricPoint[], incoming: readonly main.Metric
 
 /**
  * 擬似メトリクスの時系列を Canvas 2D の折れ線グラフとして描く。
- *
- * 'use client' をこの葉のコンポーネントに置くのは、DashboardGrid と page.tsx へ
- * 広げると Strict Mode が描画を 2 回呼び、作業単位 dashboard-shell の
- * 受け入れ基準 1.4 を破るため（受け入れ基準 10.8）。
  */
 export function TimeseriesPanel(): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -128,7 +124,7 @@ export function TimeseriesPanel(): React.JSX.Element {
   // 配置の計算を CSS ピクセルで行い、devicePixelRatio を変換行列側へ寄せるため。
   const viewRef = useRef({ width: 0, height: 0 });
 
-  // キャンバスの寸法を枠と devicePixelRatio へ追随させる（受け入れ基準 10.1・10.2）。
+  // キャンバスの寸法を枠と devicePixelRatio へ追随させる。
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) {
@@ -139,7 +135,7 @@ export function TimeseriesPanel(): React.JSX.Element {
       const rect = canvas.getBoundingClientRect();
       viewRef.current = { width: rect.width, height: rect.height };
       // 0 のときは属性を書き換えない。0 の canvas への setTransform は
-      // 意味が無く、描画側は viewRef の 0 を見てフレームを飛ばす（受け入れ基準 8.7）。
+      // 意味が無く、描画側は viewRef の 0 を見てフレームを飛ばす。
       if (rect.width === 0 || rect.height === 0) {
         return;
       }
@@ -159,7 +155,7 @@ export function TimeseriesPanel(): React.JSX.Element {
     // グリッドの再配置でも変わり、window の resize だけでは取り逃すため。
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
-    // アンマウントで観測を止める（受け入れ基準 10.7）。
+    // アンマウントで観測を止める。
     return () => {
       observer.disconnect();
     };
@@ -167,7 +163,7 @@ export function TimeseriesPanel(): React.JSX.Element {
 
   useEffect(() => {
     // スナップショットより先に購読を始めるのは、取得中に届いたフレームを
-    // 落とさないため（受け入れ基準 7.1）。
+    // 落とさないため。
     const unsubscribe = subscribeMetrics((frame: MetricFrame) => {
       stateRef.current = {
         points: mergePoints(stateRef.current.points, [frame.point]),
@@ -178,7 +174,7 @@ export function TimeseriesPanel(): React.JSX.Element {
     loadSnapshot()
       .then((snapshot) => {
         // 取得のあいだに購読側が新しい点を受けている場合があり、無条件に
-        // 上書きすると表示が巻き戻る（受け入れ基準 7.2）。
+        // 上書きすると表示が巻き戻る。
         const history = snapshot.metrics;
         stateRef.current = {
           points: mergePoints(stateRef.current.points, history.points),
@@ -187,12 +183,11 @@ export function TimeseriesPanel(): React.JSX.Element {
         };
       })
       .catch((reason: unknown) => {
-        // 画面にエラーを出さず空の履歴で開始する。以後の更新イベントで表示は埋まる
-        // （受け入れ基準 7.5）。
+        // 画面にエラーを出さず空の履歴で開始する。以後の更新イベントで表示は埋まる。
         console.error('初期スナップショットの取得に失敗した。空の時系列で開始する:', reason);
       });
 
-    // アンマウントで購読を解除する（受け入れ基準 7.4・7.7）。
+    // アンマウントで購読を解除する。
     return unsubscribe;
   }, []);
 
@@ -204,13 +199,13 @@ export function TimeseriesPanel(): React.JSX.Element {
     }
     const ctx = canvas.getContext('2d');
     if (ctx === null) {
-      // 画面にエラーを出さず、枠は空のまま残す（spec.md §5.5）。
+      // 画面にエラーを出さず、枠は空のまま残す。
       console.error('Canvas の 2D コンテキストを取得できない。時系列の描画を行わない');
       return;
     }
 
     // 色はマウント時に 1 度だけ読む。毎フレーム読むと描画のたびに
-    // スタイル計算が走る（受け入れ基準 10.6）。
+    // スタイル計算が走る。
     const colors: PanelColors = {
       series: SERIES_COLOR_TOKENS.map((token, i) => readToken(token, FALLBACK_SERIES_COLORS[i])),
       border: readToken('--color-border', FALLBACK_BORDER_COLOR),
@@ -220,7 +215,7 @@ export function TimeseriesPanel(): React.JSX.Element {
     };
     const font = `${FONT_SIZE}px ${readToken('--font-mono', FALLBACK_FONT_FAMILY)}`;
 
-    // 前フレームで描いた対象。変わっていなければ描き直さない（受け入れ基準 8.6）。
+    // 前フレームで描いた対象。変わっていなければ描き直さない。
     let drawnSeq = -1;
     let drawnWidth = -1;
     let drawnHeight = -1;
@@ -233,14 +228,14 @@ export function TimeseriesPanel(): React.JSX.Element {
 
       const view = viewRef.current;
       if (view.width === 0 || view.height === 0) {
-        // 0 除算で NaN を画面へ出さない（受け入れ基準 8.7）。
+        // 0 除算で NaN を画面へ出さない。
         return;
       }
 
       const state = stateRef.current;
       const latestSeq = state.points.length === 0 ? 0 : state.points[state.points.length - 1].seq;
       if (latestSeq === drawnSeq && view.width === drawnWidth && view.height === drawnHeight) {
-        // 静止した図を描き直さない（受け入れ基準 8.6）。
+        // 静止した図を描き直さない。
         return;
       }
       drawnSeq = latestSeq;
@@ -251,7 +246,7 @@ export function TimeseriesPanel(): React.JSX.Element {
     };
 
     handle = window.requestAnimationFrame(frame);
-    // アンマウントでループを止める（受け入れ基準 10.7）。止めないと外れた
+    // アンマウントでループを止める。止めないと外れた
     // キャンバスへ描き続け、パネルの数だけ無駄なフレームが積み上がる。
     return () => {
       window.cancelAnimationFrame(handle);
@@ -259,8 +254,7 @@ export function TimeseriesPanel(): React.JSX.Element {
   }, []);
 
   // 枠いっぱいに広げる。block にするのは、inline 要素の行下の余白で
-  // 枠がわずかに縦へ溢れ、ページ側にスクロールバーが出るのを防ぐため
-  // （受け入れ基準 10.3）。
+  // 枠がわずかに縦へ溢れ、ページ側にスクロールバーが出るのを防ぐため。
   return <canvas ref={canvasRef} className="block h-full w-full" />;
 }
 
@@ -287,14 +281,14 @@ function render(
 
   const area = plotArea(view);
   drawGrid(ctx, area, colors);
-  // 点が 0 件・1 件でも軸と見出しは描く（受け入れ基準 8.8）。
+  // 点が 0 件・1 件でも軸と見出しは描く。
   drawLegend(ctx, state.series, colors, font, view.width);
 
   if (state.points.length < 2 || area.width <= 0 || area.height <= 0) {
     return;
   }
 
-  // 枠に収まる点数だけを新しい側から取る（受け入れ基準 8.4）。
+  // 枠に収まる点数だけを新しい側から取る。
   const visible = visiblePointCount(area);
   const from = Math.max(0, state.points.length - visible);
   drawLines(ctx, state.points, from, area, colors);
@@ -319,7 +313,7 @@ function drawGrid(ctx: CanvasRenderingContext2D, area: PlotArea, colors: PanelCo
   ctx.globalAlpha = 1;
 }
 
-/** 3 系列を互いに異なる色の折れ線で 1 枚に重ねる（受け入れ基準 8.3）。 */
+/** 3 系列を互いに異なる色の折れ線で 1 枚に重ねる。 */
 function drawLines(
   ctx: CanvasRenderingContext2D,
   points: readonly main.MetricPoint[],
@@ -355,7 +349,7 @@ function drawLines(
 }
 
 /**
- * 系列の名前・単位・現在値を枠の上に添える（受け入れ基準 8.5）。
+ * 系列の名前・単位・現在値を枠の上に添える。
  *
  * 画面に出る文字は英語のまま扱う（CLAUDE.md 言語規約）。枠の幅を超える
  * 見出しは描かずに打ち切り、横スクロールを出さない。

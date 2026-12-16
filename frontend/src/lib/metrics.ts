@@ -1,14 +1,13 @@
 /**
- * 折れ線グラフとタコメータの配置をキャンバス座標へ写す純関数（spec.md §5.7・§5.8）。
+ * 折れ線グラフとタコメータの配置をキャンバス座標へ写す純関数。
  *
- * 描画コンポーネントから配置の計算を切り離すのは、unit #2 の project.ts・
- * unit #3 の depgraph.ts と同じ規律による。折れ線とタコメータを 1 ファイルへ
+ * 描画コンポーネントから配置の計算を切り離すのは、project.ts・
+ * depgraph.ts と同じ規律による。折れ線とタコメータを 1 ファイルへ
  * 置くのは、両者が同じ MetricFrame を読む対の部品であり、分けても共有する
- * 定数が増えるだけだからである（spec.md §8）。
+ * 定数が増えるだけだからである。
  *
- * 本ファイルの関数はテストコードを持たない（spec.md §3 前提 12）。不変条件は
- * 早期 return と型で守り、寸法 0 の扱いは呼び出し側が描画へ進まないことで
- * 外側から押さえる。
+ * 不変条件は早期 return と型で守り、寸法 0 の扱いは呼び出し側が
+ * 描画へ進まないことで外側から押さえる。
  */
 
 /** 描画領域の CSS ピクセルでの寸法。 */
@@ -50,7 +49,7 @@ export function plotArea(view: View): PlotArea {
  * 点の添字を横座標へ写す。添字 0 が最古で左端、count-1 が最新で右端。
  *
  * count が 1 のときに左端を返すのは、割る数が 0 になって NaN を画面へ
- * 出さないためである（spec.md §5.7 事後条件）。
+ * 出さないためである。
  */
 export function plotX(index: number, count: number, area: PlotArea): number {
   if (count <= 1) {
@@ -59,7 +58,7 @@ export function plotX(index: number, count: number, area: PlotArea): number {
   return area.left + (area.width * index) / (count - 1);
 }
 
-/** 正規化値（0.0〜1.0）を縦座標へ写す。値が大きいほど上（受け入れ基準 8.2）。 */
+/** 正規化値（0.0〜1.0）を縦座標へ写す。値が大きいほど上。 */
 export function plotY(value: number, area: PlotArea): number {
   return area.top + area.height * (1 - value);
 }
@@ -68,7 +67,7 @@ export function plotY(value: number, area: PlotArea): number {
  * 作図領域に収まる点数を返す。つねに 1 以上の整数。
  *
  * 保持している点（最大 240 点）を全部描くと枠の幅によっては点が 1 画素未満の
- * 間隔で潰れる。新しい側からこの数だけ切り出して描く（受け入れ基準 8.4）。
+ * 間隔で潰れる。新しい側からこの数だけ切り出して描く。
  */
 export function visiblePointCount(area: PlotArea): number {
   return Math.max(1, Math.floor(area.width / PLOT_MIN_STEP) + 1);
@@ -101,7 +100,7 @@ const DIAL_CENTER_Y_RATIO = 0.46;
  *
  * 半径は幅と高さの小さいほうから取り、正方形でない枠でも円がはみ出さない
  * ようにする。寸法が 0 の枠でも radius が負にならないよう 0 で頭打ちにする
- * （実際には呼び出し側が寸法 0 で描画へ進まない。受け入れ基準 9.8）。
+ * （実際には呼び出し側が寸法 0 で描画へ進まない）。
  */
 export function dialGeometry(view: View): DialGeometry {
   const radius = Math.max(0, Math.min(view.width, view.height) * DIAL_RADIUS_RATIO);
@@ -114,13 +113,13 @@ export function dialGeometry(view: View): DialGeometry {
   };
 }
 
-/** 値（0.0〜1.0）を針の角度へ写す。0 で startAngle、1 で endAngle（受け入れ基準 9.2）。 */
+/** 値（0.0〜1.0）を針の角度へ写す。0 で startAngle、1 で endAngle。 */
 export function dialAngle(value: number, dial: DialGeometry): number {
   return dial.startAngle + (dial.endAngle - dial.startAngle) * value;
 }
 
 /**
- * 現在値を目標値へ rate の比だけ近づける（受け入れ基準 9.3）。
+ * 現在値を目標値へ rate の比だけ近づける。
  *
  * rate を 0〜1 に丸めるのは、範囲外の rate が行き過ぎ（current と target の
  * 外側）を生み、針が目標を通り越して振れるためである。

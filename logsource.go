@@ -179,7 +179,7 @@ func (s *logSource) push(line LogLine) {
 //
 // 返すスライスは内部と別の配列であり、呼び出し側の変更は内部へ波及しない。
 // 0 件でも nil でなく長さ 0 のスライスを返す（バインディング経由で JSON 化したとき
-// null にしないため。spec.md §6.2）。
+// null にしないため）。
 func (s *logSource) Snapshot() []LogLine {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -20,8 +20,7 @@ const appLogCapacity = 500
 // appMetricCapacity は保持する時系列の点数の上限。
 //
 // metricInterval(500 ms)× 240 = 2 分ぶん。折れ線の枠幅に収まる点数は
-// これより少なく、フロントエンドが新しい側から切り出して描く
-// (spec.md §8 保持件数)。
+// これより少なく、フロントエンドが新しい側から切り出して描く。
 const appMetricCapacity = 240
 
 // shutdownGrace は終了時に Run の復帰を待つ上限。
@@ -111,7 +110,7 @@ func (a *App) beforeClose(ctx context.Context) (prevent bool) {
 // 自前の context をキャンセルし、Run の復帰を最大 shutdownGrace だけ待つ。
 // 待機に上限を設けるのは、生成器の不具合でウィンドウが閉じなくなる事態を避けるため。
 // 打ち切っても送出が残らないのは、Runner がキャンセル後に Emit を新たに
-// 開始しないと保証しているためである(spec.md §5.3)。
+// 開始しないと保証しているためである。
 func (a *App) shutdown(ctx context.Context) {
 	if a.cancel == nil {
 		// startup を経ずに呼ばれた場合。止めるものが無い。
@@ -127,7 +126,7 @@ func (a *App) shutdown(ctx context.Context) {
 
 // Snapshot は呼び出し時点のダッシュボードの内容を返す。
 //
-// 呼び出しによって logSource と scenario の状態は変化しない(spec.md §5.4)。
+// 呼び出しによって logSource と scenario の状態は変化しない。
 // startup を経ずに呼ばれても error にせず空のスナップショットを返す。
 // バインディングは事前条件を持たない(いつ・何回呼んでもよい)ためである。
 // 生成器ごとに nil を個別に見るのは、テストが片方だけを差し替えて呼ぶため。

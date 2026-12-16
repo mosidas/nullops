@@ -13,15 +13,15 @@ const metricEventName = "nullops:metric"
 //
 // 折れ線の点が増える速さと針の目標値が変わる速さを兼ねる。滑らかさは
 // フロントエンドの requestAnimationFrame 側の補間に任せ、Go 側の送出は
-// 毎秒 2 回に抑える(spec.md §7 受け入れ基準 11.6)。
+// 毎秒 2 回に抑える。
 const metricInterval = 500 * time.Millisecond
 
 // 擬似システムの負荷(pressure)の漂わせ方。
 //
 // 引き戻しを極端に弱く、揺らぎを大きく置くのは、数百フレームをかけて
 // 静穏と過負荷のあいだを往復させるため。3 系列と針はこの 1 つの値に
-// 連動し、折れ線が下がるのに針が上がるといった矛盾を作らない
-// (spec.md §3 前提 1・前提 4)。定常状態の広がりは jitter/sqrt(2*pull) で
+// 連動し、折れ線が下がるのに針が上がるといった矛盾を作らない。
+// 定常状態の広がりは jitter/sqrt(2*pull) で
 // およそ 0.25 になり、metricPressureAnchor の上下へ十分振れる。
 const (
 	metricPressureAnchor = 0.55
@@ -54,7 +54,7 @@ type metricSeriesSpec struct {
 }
 
 // metricSeriesSpecs は折れ線に重ねる 3 系列。README「スループット・レイテンシ等の
-// 時系列」に対応させる(spec.md §6.6)。
+// 時系列」に対応させる。
 //
 // 画面へ出す文字列であり英語のまま置く(CLAUDE.md 言語規約)。
 // gain をすべて正にするのは、負荷が上がればスループットもレイテンシも
@@ -89,7 +89,7 @@ type metricSeriesState struct {
 //
 // 折れ線とタコメータを 1 つの生成器にまとめるのは、両者が同じ擬似システムの
 // 稼働状況を別の見せ方で描くパネルであり、値を独立に生成すると画面に矛盾が
-// 出るため(spec.md §3 前提 1)。
+// 出るため。
 type metricSource struct {
 	mu  sync.Mutex
 	seq uint64
@@ -137,8 +137,7 @@ func newMetricSource(capacity int, rnd *rand.Rand) *metricSource {
 		s.series[i].norm = clampZeroOne(metricSeriesSpecs[i].bias)
 	}
 	// Next を 1 度も呼んでいない時点でも系列の揃った見出しを返せるようにする。
-	// Seq は 0 のままとし、ゲージの読みは空(Seq が 0)に保つ
-	// (spec.md §7 受け入れ基準 5.2)。
+	// Seq は 0 のままとし、ゲージの読みは空(Seq が 0)に保つ。
 	s.lastSeries = s.buildSeries()
 	return s
 }
@@ -236,14 +235,14 @@ func (s *metricSource) append(p MetricPoint) {
 
 // Snapshot は保持している点を古い順に、最新のゲージの読みとともに返す。
 //
-// 内部状態を変化させない(spec.md §5.1)。1 度も Next を呼んでいない場合は
+// 内部状態を変化させない。1 度も Next を呼んでいない場合は
 // 長さ 0 の非 nil スライスと Seq が 0 のゲージの読みを返す。
 func (s *metricSource) Snapshot() MetricHistory {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	// 内部と別の配列を返す。呼び出し側の変更が次フレームの送出内容へ
-	// 波及しないため(spec.md §7 受け入れ基準 5.5)。
+	// 波及しないため。
 	// Values まで複製するのは、構造体の複製だけではスライスの下地を共有し、
 	// 呼び出し側の points[i].Values[j] への代入が内部の保持点へ波及するため。
 	points := make([]MetricPoint, s.count)

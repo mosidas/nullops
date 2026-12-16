@@ -44,7 +44,7 @@ describe('parseHex', () => {
 });
 
 describe('rotateHue', () => {
-  // 受け入れ基準 6.6: 360° 回すと元の色に 1/255 以内で戻る。
+  // 360° 回すと元の色に 1/255 以内で戻る。
   it('360° 回すと各成分が 1/255 以内で戻る', () => {
     for (const c of [BLUE, TEAL, YELLOW, PINK, { r: 10, g: 200, b: 30 }]) {
       const back = rotateHue(c, 360);
@@ -67,7 +67,7 @@ describe('buildRamp', () => {
   ];
 
   for (const { name, stops } of cases) {
-    // 受け入れ基準 6.2: 3 × 64 本、段 0 と最後の段が停止色、a が帯の値。
+    // 3 × 64 本、段 0 と最後の段が停止色、a が帯の値。
     it(`${name}: DEPTH_BANDS × PALETTE_STEPS 本で端点が停止色に一致し a が帯の値`, () => {
       const ramp = buildRamp(stops);
       assert.equal(ramp.length, DEPTH_BANDS);
@@ -83,7 +83,7 @@ describe('buildRamp', () => {
       }
     });
 
-    // 受け入れ基準 6.3: 隣り合う段の各成分の差が 12 以下。
+    // 隣り合う段の各成分の差が 12 以下。
     it(`${name}: 隣り合う段の sRGB 各成分の差が 12 以下`, () => {
       const ramp = buildRamp(stops);
       for (let band = 0; band < DEPTH_BANDS; band += 1) {
@@ -98,7 +98,7 @@ describe('buildRamp', () => {
     });
   }
 
-  // 受け入れ基準 6.4: 長さ 2・3 以外は例外。
+  // 長さ 2・3 以外は例外。
   it('停止色が 1 色・4 色なら例外を投げる', () => {
     assert.throws(() => buildRamp([BLUE]));
     assert.throws(() => buildRamp([BLUE, TEAL, YELLOW, PINK]));
@@ -112,7 +112,7 @@ describe('buildShadowRamp', () => {
   ];
 
   for (const { name, stops } of cases) {
-    // 受け入れ基準 4.6: 8 本、段 0 が stops[0]、段 7 が最後の停止色、a が 0.22。
+    // 8 本、段 0 が stops[0]、段 7 が最後の停止色、a が 0.22。
     it(`${name}: 8 段で端点が停止色に一致し a が 0.22`, () => {
       const ramp = buildShadowRamp(stops, 8, 0.22);
       assert.equal(ramp.length, 8);

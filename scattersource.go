@@ -13,13 +13,13 @@ const scatterEventName = "nullops:scatter"
 // scatterInterval は点群の送出間隔。
 //
 // 回転の滑らかさをフロントエンドの requestAnimationFrame に任せるため、
-// Go 側の送出は毎秒 1 回に抑える(spec.md Requirement 9.5)。
+// Go 側の送出は毎秒 1 回に抑える。
 const scatterInterval = 1000 * time.Millisecond
 
-// 画面へ供給する点数(spec.md §6.2)。
+// 画面へ供給する点数。
 //
-// 上限は 6 パネル同時稼働時の描画負荷の見積もり(§3 前提 2)、下限は
-// 点群が「面」として見える密度(roadmap §1.1)。点数を動かすと画面の
+// 上限は 6 パネル同時稼働時の描画負荷の見積もり、下限は
+// 点群が「面」として見える密度。点数を動かすと画面の
 // 情報量と描画負荷の両方が動くため、定数として固定しテストで範囲を固定する。
 const (
 	scatterPointCount    = 6000
@@ -30,13 +30,13 @@ const (
 // 位相の刻み。Next ごとに 1 段進み、120 段(= 送出間隔 1 秒 × 120 で 2 分)で 1 周する。
 //
 // 位相を float64 で累積せず段数で持つのは、121 回目の生成を 1 回目と
-// ビット単位で一致させるため(spec.md Requirement 3.6)。
+// ビット単位で一致させるため。
 const (
 	scatterPhaseSteps = 120
 	scatterPhaseStep  = 2 * math.Pi / scatterPhaseSteps
 )
 
-// 地形の寸法(spec.md §6.3)。
+// 地形の寸法。
 const (
 	terrainFloor     = -0.95 // 高さ場の床
 	terrainTop       = 0.9   // 峰の重なりで超えた高さを切る天井
@@ -45,13 +45,13 @@ const (
 	terrainPeakSpan  = 0.7 // 峰の中心を置く範囲の半幅
 )
 
-// 球の寸法(spec.md §6.3)。
+// 球の寸法。
 const (
 	sphereCX, sphereCY, sphereCZ = 0.38, 0.15, -0.25
 	sphereRadius                 = 0.28
 )
 
-// トーラスの寸法(spec.md §6.3)。環は XZ 平面に平行。
+// トーラスの寸法。環は XZ 平面に平行。
 const (
 	torusCX, torusCY, torusCZ = -0.25, -0.6, 0.2
 	torusMajor                = 0.42
@@ -69,7 +69,7 @@ type scatterPeak struct {
 // scatterPointParam は 1 点の所属する構造と、構造上の固定パラメータ。
 //
 // 座標は持たない。座標はパラメータと位相から毎フレーム計算する
-// (乱歩させると形が崩れるため。spec.md §6.3)。
+// (乱歩させると形が崩れるため)。
 type scatterPointParam struct {
 	structure uint8
 	// 地形: a = x, b = z(小数第 4 位に丸めて持つ。出力の X・Z と一致させ、
@@ -109,7 +109,7 @@ type scatterSource struct {
 // 他の生成器と共有すると互いの mutex では保護されない。
 //
 // 点の並びは地形 → 球 → トーラスの順に固定する。地形の各点を Next をまたいで
-// 同じ添字で照合できるようにするため(spec.md Requirement 3.4)。
+// 同じ添字で照合できるようにするため。
 func newScatterSource(pointCount int, rnd *rand.Rand) *scatterSource {
 	if pointCount < 1 {
 		panic("newScatterSource の pointCount は 1 以上でなければならない")
@@ -134,7 +134,7 @@ func newScatterSource(pointCount int, rnd *rand.Rand) *scatterSource {
 		}
 	}
 
-	// 配分(spec.md §6.2): 球・トーラスは各 pointCount/6、地形は残り。
+	// 配分: 球・トーラスは各 pointCount/6、地形は残り。
 	sphereCount := pointCount / 6
 	torusCount := pointCount / 6
 	terrainCount := pointCount - sphereCount - torusCount
@@ -174,7 +174,7 @@ func (s *scatterSource) Interval() time.Duration { return scatterInterval }
 
 // Next は 1 フレーム分の点群を返す。
 //
-// 現在の位相で生成してから位相を 1 段進める(spec.md §5.1 事後条件)。
+// 現在の位相で生成してから位相を 1 段進める。
 // 座標の切り詰めはこの関数の責務であり、newScatterPoint へ渡す時点で
 // 不変条件は満たされている。それでも error を握りつぶさず panic するのは、
 // 幾何を変えて不変条件が破れたときに気付けるようにするため
@@ -200,7 +200,7 @@ func (s *scatterSource) Next() any {
 	return s.last
 }
 
-// locate は 1 点の座標と色値を、固定パラメータと位相から計算する(spec.md §6.3)。
+// locate は 1 点の座標と色値を、固定パラメータと位相から計算する。
 func (s *scatterSource) locate(p scatterPointParam, phase float64) (x, y, z, c float64) {
 	switch p.structure {
 	case 1:
@@ -226,7 +226,7 @@ func (s *scatterSource) locate(p scatterPointParam, phase float64) (x, y, z, c f
 	return x, y, z, c
 }
 
-// terrainHeight は地形の高さ場 h(x, z, φ) を返す(spec.md §6.3)。
+// terrainHeight は地形の高さ場 h(x, z, φ) を返す。
 //
 // 各峰の振幅に sin(φ + θ) の呼吸を掛け、重なりで天井を超えた高さは天井で切る。
 // scatterSource のメソッドでなく峰を引数に取るのは、テストが同じ式で
@@ -243,7 +243,7 @@ func terrainHeight(peaks []scatterPeak, x, z, phase float64) float64 {
 
 // Snapshot は最後に生成した点群の複製を返す。
 //
-// 内部状態を変化させない(spec.md §5.1)。1 度も Next を呼んでいない場合は
+// 内部状態を変化させない。1 度も Next を呼んでいない場合は
 // Seq が 0・長さ 0 の非 nil スライスを持つ点群を返す。
 func (s *scatterSource) Snapshot() ScatterCloud {
 	s.mu.Lock()
@@ -257,7 +257,7 @@ func (s *scatterSource) Snapshot() ScatterCloud {
 
 // clampUnit は値を単位立方体の範囲 [-1, 1] へ収める。
 //
-// §6.3 の寸法は収まるように選んであり、切り詰めが効くのは丸め誤差だけである。
+// 地形・球・トーラスの寸法は収まるように選んであり、切り詰めが効くのは丸め誤差だけである。
 func clampUnit(v float64) float64 {
 	if v < -1.0 {
 		return -1.0
@@ -275,7 +275,7 @@ func symmetricUniform(rnd *rand.Rand, span float64) float64 {
 
 // drift は現在値を目標へ pull の割合だけ引き戻し、標準偏差 jitter の乱歩を足す。
 //
-// 点群は乱歩しなくなったが(spec.md §6.3)、graphsource がノードの漂いに使うため残す。
+// 点群は乱歩しなくなったが、graphsource がノードの漂いに使うため残す。
 func drift(rnd *rand.Rand, current, target, pull, jitter float64) float64 {
 	return current + (target-current)*pull + rnd.NormFloat64()*jitter
 }

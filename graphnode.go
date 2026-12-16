@@ -8,7 +8,7 @@ import (
 
 // ノードの健康状態。フロントエンドは色の対応表の鍵としてこの文字列を読む。
 //
-// 独自の型を足さないのは、Go 側で得るものが無いため(spec.md §6.3)。
+// 独自の型を足さないのは、Go 側で得るものが無いため。
 // 定数と graphHealthValid による検査で不変条件は同じく保てる。
 // 画面へ出す値であり英語のまま置く(CLAUDE.md 言語規約)。
 const (
@@ -39,7 +39,7 @@ type GraphEdge struct {
 // DependencyGraph は 1 フレーム分の擬似依存関係。
 //
 // 値の運搬に徹する。ノードの漂わせ方・健康状態の遷移・エッジの増減は
-// graphSource の責務(spec.md §6.5)。
+// graphSource の責務。
 type DependencyGraph struct {
 	Seq uint64 `json:"seq"`
 	// Nodes・Edges は nil にならない(JSON 化して null にしないため)。
@@ -62,7 +62,7 @@ var (
 // newGraphNode は不変条件を満たす GraphNode だけを作る。
 //
 // 座標の漂わせ方と健康状態の遷移は graphSource の責務であり、
-// ここでは検査だけを行う(spec.md §6.3)。
+// ここでは検査だけを行う。
 func newGraphNode(id string, x, y, load float64, health string) (GraphNode, error) {
 	if id == "" || strings.ContainsAny(id, "\n\r") {
 		return GraphNode{}, errGraphNodeIDEmpty
@@ -88,7 +88,7 @@ func newGraphNode(id string, x, y, load float64, health string) (GraphNode, erro
 // newGraphEdge は不変条件を満たす GraphEdge だけを作る。
 //
 // 端点が Nodes に実在するかは 1 本の辺だけでは判断できないため、
-// DependencyGraph を組み立てる graphSource の責務とする(spec.md §6.4)。
+// DependencyGraph を組み立てる graphSource の責務とする。
 func newGraphEdge(from, to string, flow float64) (GraphEdge, error) {
 	if from == "" || to == "" || from == to {
 		return GraphEdge{}, errGraphEdgeEndpoints

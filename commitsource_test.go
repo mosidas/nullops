@@ -22,14 +22,14 @@ func nextCommit(t *testing.T, s *commitSource) Commit {
 	if !ok {
 		t.Fatalf("Next の戻り値が []Commit でない")
 	}
-	// 受け入れ基準 1.3: 長さはつねに 1。
+	// 長さはつねに 1。
 	if len(batch) != 1 {
 		t.Fatalf("Next の戻り値の長さが 1 でない: %d", len(batch))
 	}
 	return batch[0]
 }
 
-// 受け入れ基準 1.1: EventName はつねに "nullops:commit"。
+// EventName はつねに "nullops:commit"。
 func TestCommitSourceEventName(t *testing.T) {
 	s := newTestCommitSource(t, 8)
 	for range 3 {
@@ -40,7 +40,7 @@ func TestCommitSourceEventName(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 1.2・12.2: Interval はつねに 1500 ミリ秒(毎秒 1 回以下)。
+// Interval はつねに 1500 ミリ秒(毎秒 1 回以下)。
 func TestCommitSourceInterval(t *testing.T) {
 	s := newTestCommitSource(t, 8)
 	for range 3 {
@@ -55,7 +55,7 @@ func TestCommitSourceInterval(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 1.3・1.4: 長さ 1 の []Commit を返し、Seq が 1 ずつ増える。
+// 長さ 1 の []Commit を返し、Seq が 1 ずつ増える。
 func TestCommitSourceNextSeq(t *testing.T) {
 	s := newTestCommitSource(t, 32)
 	for i := uint64(1); i <= 10; i++ {
@@ -65,7 +65,7 @@ func TestCommitSourceNextSeq(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 1.5: 事前条件を破った newCommitSource は panic する。
+// 事前条件を破った newCommitSource は panic する。
 func TestNewCommitSourcePanics(t *testing.T) {
 	tests := map[string]struct {
 		capacity int
@@ -87,7 +87,7 @@ func TestNewCommitSourcePanics(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 1.6: Next と Snapshot の並行呼び出しでデータ競合を起こさない。
+// Next と Snapshot の並行呼び出しでデータ競合を起こさない。
 //
 // go test -race で走らせたときに意味を持つ。
 func TestCommitSourceConcurrentAccess(t *testing.T) {
@@ -112,7 +112,7 @@ func TestCommitSourceConcurrentAccess(t *testing.T) {
 	wg.Wait()
 }
 
-// 受け入れ基準 1.7: 保持件数は capacity を超えない。
+// 保持件数は capacity を超えない。
 func TestCommitSourceCapacity(t *testing.T) {
 	const capacity = 5
 	s := newTestCommitSource(t, capacity)
@@ -124,7 +124,7 @@ func TestCommitSourceCapacity(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 1.8: Snapshot は Seq の昇順で、内部と別の配列を返す。
+// Snapshot は Seq の昇順で、内部と別の配列を返す。
 func TestCommitSourceSnapshotOrderAndIsolation(t *testing.T) {
 	s := newTestCommitSource(t, 32)
 	for range 10 {
@@ -146,7 +146,7 @@ func TestCommitSourceSnapshotOrderAndIsolation(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 1.7・1.8: 上限を超えた後は最古が捨てられ、新しい側が残る。
+// 上限を超えた後は最古が捨てられ、新しい側が残る。
 func TestCommitSourceDropsOldest(t *testing.T) {
 	const capacity = 4
 	s := newTestCommitSource(t, capacity)
@@ -159,7 +159,7 @@ func TestCommitSourceDropsOldest(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.4・2.5・3.1〜3.5: 1000 回連続で生成しても
+// 1000 回連続で生成しても
 // レーン・親・分岐・マージの不変条件を保つ。
 //
 // 分岐とマージは確率で起きるため、1 本の連続生成でまとめて観測する。
@@ -224,7 +224,7 @@ func TestCommitSourceInvariantsOverManyFrames(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.4・3.1〜3.5: 種を変えても不変条件が保たれる。
+// 種を変えても不変条件が保たれる。
 //
 // 上のテストは種 1 の 1 本の履歴しか見ない。分岐とマージの規則が特定の
 // 乱数列にだけ依存していないことを、複数の種で確かめる。
@@ -251,7 +251,7 @@ func TestCommitSourceInvariantsAcrossSeeds(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.1: 生成される ID はちょうど 7 桁の小文字 16 進。
+// 生成される ID はちょうど 7 桁の小文字 16 進。
 //
 // newCommit の検査を通っているが、生成器が実際にその書式で作っていることを
 // 別に押さえる(検査を通す値だけを作れているか)。

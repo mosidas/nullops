@@ -1,13 +1,13 @@
 /**
  * 3D 散布図の縦軸ラベル(目盛り 4 個 + 軸名 1 個)の定義と、面に沿って貼るためのアフィン変換。
- * 描画コンポーネントから切り出した純粋なモジュール(spec §5.3・§6.2)。
+ * 描画コンポーネントから切り出した純粋なモジュール。
  * DOM・React に依存しないのは `node --test` で変換の係数を検証するため。
  */
 
 import { PANES, type PaneId, type Vec3, type WallId } from './panes.ts';
 import { FILL, type Projected, projectPoint } from './project.ts';
 
-/** 縦軸の値域。点群の座標系(-1〜1)からの固定の写像で、Go 側から送らない(spec §3 前提 4)。 */
+/** 縦軸の値域。点群の座標系(-1〜1)からの固定の写像で、Go 側から送らない。 */
 export const ELEVATION_RANGE: readonly [number, number] = [-0.1, 2.08];
 export const TICK_COUNT = 4;
 export const AXIS_NAME = 'Elevation';
@@ -47,11 +47,11 @@ export type Label = {
 
 /**
  * 縦軸のラベル(目盛り 4 個 + 軸名 1 個)を、wall の side 側の縦の辺に沿って作る。
- * マウント時に縦 4 面ぶんを 1 度 out へ書く(毎フレームは呼ばない。Requirement 3.10)。
+ * マウント時に縦 4 面ぶんを 1 度 out へ書く(毎フレームは呼ばない)。
  */
 export function elevationLabels(wall: WallId, side: 'left' | 'right', out: Label[]): Label[] {
   const pane = PANES[wall];
-  // side は along に対する左右。錨は辺から面に沿って外側へ LABEL_GAP 離す(spec §5.3)。
+  // side は along に対する左右。錨は辺から面に沿って外側へ LABEL_GAP 離す。
   const s = side === 'left' ? -LABEL_GAP : 2 + LABEL_GAP;
   const x = pane.origin.x + pane.along.x * s;
   const z = pane.origin.z + pane.along.z * s;
@@ -89,7 +89,7 @@ const OFFSET: Vec3 = { x: 0, y: 0, z: 0 };
  * ラベルの錨における面の 2 方向の投影の微分から、基底の変換(dpr の拡大)に合成するアフィン変換を作る。
  *
  * 描画側は `save` → `transform(a, b, c, d, e, f)` → `drawImage(image, 0, -image.height)` → `restore` で使う。
- * 画像は高さ `fontPx × dpr` px で焼くため、係数は画像 1 px あたり(`k = scale / dpr`)に換算する(spec §5.3)。
+ * 画像は高さ `fontPx × dpr` px で焼くため、係数は画像 1 px あたり(`k = scale / dpr`)に換算する。
  */
 export function labelFrame(
   label: Label,

@@ -18,7 +18,7 @@ const HEX_RRGGBB = /^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/;
  * `#rrggbb` を成分に分ける。短縮形や `rgb(...)` は受けない。
  *
  * トークンの値は `globals.css` で `#rrggbb` に揃えているため、それ以外は設定の誤りとして
- * `null` を返し、呼び出し側が退避色へ切り替えられるようにする(spec.md §6.5)。
+ * `null` を返し、呼び出し側が退避色へ切り替えられるようにする。
  */
 export function parseHex(color: string): Rgb | null {
   const m = HEX_RRGGBB.exec(color);
@@ -52,7 +52,7 @@ function hueToChannel(p: number, q: number, t: number): number {
 /**
  * 色相を `degrees` だけ回す(彩度・明度は保つ)。
  *
- * 地形の色を時間で回すために使う(spec.md §8)。マウント時に 36 位相ぶんを作るだけなので、
+ * 地形の色を時間で回すために使う。マウント時に 36 位相ぶんを作るだけなので、
  * 速度より読みやすさを優先して RGB → HSL → RGB を素直に書いている。
  */
 export function rotateHue(color: Rgb, degrees: number): Rgb {
@@ -113,8 +113,8 @@ function colorAtStep(stops: readonly Rgb[], step: number, steps: number): Rgb {
  * 不透明度を焼き込んだ色文字列を作る。
  *
  * 色文字列のテンプレートをこの 1 箇所に閉じ込めるのは、色の直値が `.ts` に散らない規律を
- * 静的検査(テンプレートの出現が palette.ts の 1 箇所)で確かめられるようにするため(spec.md §6.4)。
- * パネルの塗り・格子・縁の色(不透明度を焼き込んだ 1 本の文字列)もこの関数で作る(#4 spec §6.3)。
+ * 静的検査(テンプレートの出現が palette.ts の 1 箇所)で確かめられるようにするため。
+ * パネルの塗り・格子・縁の色(不透明度を焼き込んだ 1 本の文字列)もこの関数で作る。
  */
 export function toColorString(c: Rgb, alpha: number): string {
   return `rgba(${c.r}, ${c.g}, ${c.b}, ${alpha})`;
@@ -131,8 +131,8 @@ function assertStops(name: string, stops: readonly Rgb[]): void {
  * 戻り値は [band][step] の 2 次元配列(長さ DEPTH_BANDS × PALETTE_STEPS)。
  *
  * 不透明度を文字列に焼き込むのは、描画で `globalAlpha` を帯ごとに切り替えずに済ませ、
- * `fillStyle` の設定回数をバケット数で抑えるため(spec.md §6.4)。
- * `rgba` 形式の文字列はこのモジュールの `rgba` だけが作り、色の直値が `.ts` に散らないようにする(Requirement 6.1)。
+ * `fillStyle` の設定回数をバケット数で抑えるため。
+ * `rgba` 形式の文字列はこのモジュールの `rgba` だけが作り、色の直値が `.ts` に散らないようにする。
  */
 export function buildRamp(stops: readonly Rgb[]): string[][] {
   assertStops('buildRamp', stops);
@@ -146,8 +146,8 @@ export function buildRamp(stops: readonly Rgb[]): string[][] {
 /**
  * 停止色(2 色または 3 色)を `steps` 段に補間し、`alpha` を焼き込んだ色文字列を返す。
  *
- * 影の色の表(構造 × 8 段)を作るために使う(spec.md §6.4)。段数を引数にしているのは、
- * 影は点より段を粗くして `fillStyle` の設定回数を面ごと 24 回以下に抑えるため(Requirement 4.5)。
+ * 影の色の表(構造 × 8 段)を作るために使う。段数を引数にしているのは、
+ * 影は点より段を粗くして `fillStyle` の設定回数を面ごと 24 回以下に抑えるため。
  * `buildRamp` もこの関数で帯ごとの行を作り、色文字列のテンプレートを共有する。
  */
 export function buildShadowRamp(stops: readonly Rgb[], steps: number, alpha: number): string[] {

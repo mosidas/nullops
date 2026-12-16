@@ -25,7 +25,6 @@ const nextConfig: NextConfig = {
     // が、:34115 に TLS は無く必ず失敗する。debug channel に何も届かないので
     // 初回の RSC ペイロードが解決されず、hydrateRoot まで到達しない。
     // 枠と見出し(サーバ描画分)だけが出て中身が空になるのはこのため。
-    // 詳細と却下した代替案は docs/adr/0001-wails-dev-react-debug-channel.md を参照。
     // この設定は開発サーバ(__NEXT_DEV_SERVER)でしか効かず、配布物に影響しない。
     reactDebugChannel: false,
   },

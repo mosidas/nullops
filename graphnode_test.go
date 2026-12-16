@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// 受け入れ基準 5.1: 範囲内の値からはノードが作れ、値がそのまま入る。
+// 範囲内の値からはノードが作れ、値がそのまま入る。
 func TestNewGraphNodeAcceptsValidValues(t *testing.T) {
 	tests := map[string]struct {
 		x, y, load float64
@@ -33,7 +33,7 @@ func TestNewGraphNodeAcceptsValidValues(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 5.2・5.3: 不変条件の違反を errors.Is で識別できる形で返す。
+// 不変条件の違反を errors.Is で識別できる形で返す。
 func TestNewGraphNodeRejectsInvalidValues(t *testing.T) {
 	tests := map[string]struct {
 		id         string
@@ -65,7 +65,7 @@ func TestNewGraphNodeRejectsInvalidValues(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 5.4: 端点が不正な辺を作らせない。
+// 端点が不正な辺を作らせない。
 func TestNewGraphEdge(t *testing.T) {
 	tests := map[string]struct {
 		from, to string
@@ -102,7 +102,7 @@ func TestNewGraphEdge(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 5.3: graphHealthValid が定義済みの 3 値だけを通す。
+// graphHealthValid が定義済みの 3 値だけを通す。
 func TestGraphHealthValid(t *testing.T) {
 	for _, h := range []string{HealthOK, HealthWarn, HealthDown} {
 		if !graphHealthValid(h) {

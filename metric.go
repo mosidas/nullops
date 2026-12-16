@@ -8,12 +8,12 @@ import (
 // metricSeriesCount は折れ線グラフに重ねる系列の本数。
 //
 // MetricPoint.Values の長さと MetricFrame.Series の長さがこの値に一致する
-// ことを不変条件とする(spec.md §6.1)。
+// ことを不変条件とする。
 const metricSeriesCount = 3
 
 // タコメータの目盛りの帯。フロントエンドは色の対応表の鍵としてこの文字列を読む。
 //
-// 独自の型を足さないのは、Go 側で得るものが無いため(spec.md §6.2)。
+// 独自の型を足さないのは、Go 側で得るものが無いため。
 // 画面へ出す値であり英語のまま置く(CLAUDE.md 言語規約)。
 const (
 	ZoneNominal  = "nominal"
@@ -37,7 +37,7 @@ const gaugeDisplayMax = 100.0
 type MetricPoint struct {
 	Seq uint64 `json:"seq"`
 	// Values は metricSeriesIDs と同じ並びの正規化値(各 0.0〜1.0)。
-	// 単位の異なる系列を 1 枚に重ねるため、正規化は Go 側で行う(spec.md §3 前提 3)。
+	// 単位の異なる系列を 1 枚に重ねるため、正規化は Go 側で行う。
 	Values []float64 `json:"values"`
 }
 
@@ -54,8 +54,8 @@ type GaugeReading struct {
 
 // MetricSeriesMeta は折れ線の 1 系列の見出し。値そのものは MetricPoint.Values が持つ。
 //
-// 正規化値だけでは画面に読める値を出せないため、単位と現在値を見出しに同居させる
-// (spec.md §6.3)。Display はフレームごとに変わる。
+// 正規化値だけでは画面に読める値を出せないため、単位と現在値を見出しに同居させる。
+// Display はフレームごとに変わる。
 type MetricSeriesMeta struct {
 	ID      string  `json:"id"`      // 画面へ出す英語のラベル。系列内で一意
 	Unit    string  `json:"unit"`    // 画面へ出す英語の単位
@@ -66,7 +66,7 @@ type MetricSeriesMeta struct {
 //
 // 2 パネルを 1 つの生成器・1 つのイベントへまとめるのは、同じ擬似システムの
 // 稼働状況を別の見せ方で描くパネルであり、値を独立に生成すると画面に矛盾が
-// 出るため(spec.md §3 前提 1)。
+// 出るため。
 type MetricFrame struct {
 	// Series は Point.Values と同じ並び。nil にならない。
 	Series []MetricSeriesMeta `json:"series"`
@@ -126,7 +126,7 @@ func newMetricPoint(seq uint64, values []float64) (MetricPoint, error) {
 // newGaugeReading は不変条件を満たす GaugeReading だけを作る。
 //
 // Display と Zone を引数に取らないのは、いずれも value から一意に決まるため。
-// 引数で受けると同じ事実の正本が 2 つになり、食い違いを作れてしまう(spec.md §6.2)。
+// 引数で受けると同じ事実の正本が 2 つになり、食い違いを作れてしまう。
 func newGaugeReading(seq uint64, value float64, label string) (GaugeReading, error) {
 	if seq == 0 {
 		return GaugeReading{}, errMetricSeqZero

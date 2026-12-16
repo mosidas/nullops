@@ -22,32 +22,32 @@ export type ShadowBuffers = {
   shadowOrder: Uint32Array;
 };
 
-/** 影の間引き（点の半分）と色の段数。#4 spec §6.4。段を粗くするのは面ごとの fillStyle の設定を 24 回以下に抑えるため。 */
+/** 影の間引き（点の半分）と色の段数。段を粗くするのは面ごとの fillStyle の設定を 24 回以下に抑えるため。 */
 export const SHADOW_STRIDE = 2;
 export const SHADOW_STEPS = 8;
 const SHADOW_ALPHA = 0.22;
 /** 影のバケットの総数（構造 × 段。24）。 */
 export const SHADOW_BUCKET_COUNT = 3 * SHADOW_STEPS;
 
-/** パネルの塗り・格子・縁の不透明度（重み 1 のときの値。#4 spec §6.3）。色ではなく数値として置く。 */
+/** パネルの塗り・格子・縁の不透明度（重み 1 のときの値）。色ではなく数値として置く。 */
 const PANE_FILL_ALPHA = 0.06;
 const PANE_GRID_ALPHA = 0.16;
 const PANE_EDGE_ALPHA = 0.45;
 
-/** 格子線と縁の線幅（CSS ピクセル。#4 spec Requirement 2.4）。 */
+/** 格子線と縁の線幅（CSS ピクセル）。 */
 const LINE_WIDTH = 1;
 
-/** 構造の数（地形・球・トーラス。`ScatterPoint.s` の取りうる値の数。spec.md §6.1）。 */
+/** 構造の数（地形・球・トーラス。`ScatterPoint.s` の取りうる値の数）。 */
 export const STRUCTURE_COUNT = 3;
 
-/** 地形の位相 1 つあたりの色相の回転角（度）。36 位相で 1 周する（spec.md §6.5）。 */
+/** 地形の位相 1 つあたりの色相の回転角（度）。36 位相で 1 周する。 */
 export const TERRAIN_HUE_STEP_DEGREES = 360 / TERRAIN_PHASES;
 
 /**
- * トークンの解決に失敗したときの退避先（spec.md §7 9.2、#4 spec §6.6）。
+ * トークンの解決に失敗したときの退避先。
  *
  * 16 進の直値を置かないのは、色の正本を globals.css の @theme に一本化する
- * 規律のため（spec.md §7 9.1）。地を transparent にすると Panel 側の
+ * 規律のため。地を transparent にすると Panel 側の
  * 背景がそのまま透けるので、退避しても画は破綻しない。
  */
 const FALLBACK_GROUND_COLOR = 'transparent';
@@ -55,7 +55,7 @@ const FALLBACK_GROUND_COLOR = 'transparent';
 const FALLBACK_PANE_COLOR = 'gray';
 const FALLBACK_LABEL_COLOR = 'white';
 
-/** 停止色のトークン名。並びは低 → 高（spec.md §6.5）。 */
+/** 停止色のトークン名。並びは低 → 高。 */
 export const TERRAIN_STOP_TOKENS: readonly string[] = [
   '--color-scatter-terrain-low',
   '--color-scatter-terrain-mid',
@@ -68,7 +68,7 @@ export const TORUS_STOP_TOKENS: readonly string[] = ['--color-scatter-torus-low'
  * 描画に使う色。マウント時に 1 度だけ解決する。
  *
  * `ground` は地のトークン 2 色（画像の材料。どちらかが欠ければ null で地は `groundFallback` のべた塗り）、
- * `groundFallback` は地の画像を作れないときのべた塗りの色（#4 spec §5.1 エラー）。
+ * `groundFallback` は地の画像を作れないときのべた塗りの色。
  * `fill`・`grid`・`edge` は `--color-scatter-pane` に不透明度を焼き込んだ文字列（重み 1 のときの値）。
  */
 export type PanelColors = {
@@ -80,17 +80,17 @@ export type PanelColors = {
   label: string;
 };
 
-/** 影の色の表（構造 × 8 段）。地形は位相ごとに 1 表（#4 spec §6.4）。 */
+/** 影の色の表（構造 × 8 段）。地形は位相ごとに 1 表。 */
 export type ShadowPalettes = { terrain: string[][]; sphere: string[]; torus: string[] };
 
 /**
- * 面とラベルの描画で使い回す器。effect の寿命で 1 度だけ作る（#4 spec §8「描画順と器」）。
+ * 面とラベルの描画で使い回す器。effect の寿命で 1 度だけ作る。
  *
  * `weights` は縦 4 面の重み（WALL_IDS の順）、`corners` は面の頂点 4 個の投影、`labelScratch` は
  * `labelFrame` の微分用 3 個、`frame` はラベルの変換の係数。`labels` は縦 4 面 × 5 個 = 20 個の
  * ラベルで、`labelImages` はそれと同じ並びの画像（作れなければ null でラベルを描かない）。
  * `ground` は枠の寸法の地の画像（作れなければ null でべた塗り）。`imageWidth`・`imageHeight`・`dpr` は
- * 画像を作ったときの寸法で、変化の検知（作り直し）にだけ使う（Requirement 5.6）。
+ * 画像を作ったときの寸法で、変化の検知（作り直し）にだけ使う。
  */
 export type Scene = {
   weights: Float64Array;
@@ -108,7 +108,7 @@ export type Scene = {
 /**
  * 停止色のトークンをまとめて解決する。1 つでも欠けるか `#rrggbb` でなければ null。
  *
- * 部分的に解決して補間すると意図しない色になるため、構造ごとにまとめて退避する（spec.md §6.5）。
+ * 部分的に解決して補間すると意図しない色になるため、構造ごとにまとめて退避する。
  */
 export function readStops(readToken: TokenReader, names: readonly string[]): Rgb[] | null {
   const stops: Rgb[] = [];
@@ -122,16 +122,16 @@ export function readStops(readToken: TokenReader, names: readonly string[]): Rgb
   return stops;
 }
 
-/** 影の全段を退避色で埋めた表。停止色の退避（`fallbackRamp`）と同じ色を使う（#4 spec §6.6）。 */
+/** 影の全段を退避色で埋めた表。停止色の退避（`fallbackRamp`）と同じ色を使う。 */
 function fallbackShadowRamp(): string[] {
   return new Array<string>(SHADOW_STEPS).fill('white');
 }
 
 /**
- * 影の色の表を作る。マウント時に 1 度だけ呼ぶ（#4 spec §6.4）。
+ * 影の色の表を作る。マウント時に 1 度だけ呼ぶ。
  *
  * 点のパレット（64 段 × 3 帯）を流用すると面ごとの fillStyle の切り替えが 3 面で 1,728 回になるため、
- * 8 段・帯なしの表を別に持つ（#4 spec §8）。停止色は点と同じトークンから読む。
+ * 8 段・帯なしの表を別に持つ。停止色は点と同じトークンから読む。
  */
 export function buildShadowPalettes(readToken: TokenReader): ShadowPalettes {
   const terrainStops = readStops(readToken, TERRAIN_STOP_TOKENS);
@@ -160,10 +160,10 @@ export function buildShadowPalettes(readToken: TokenReader): ShadowPalettes {
 }
 
 /**
- * 地・パネル・ラベルの色を解決する。マウント時に 1 度だけ呼ぶ（#4 spec §6.6）。
+ * 地・パネル・ラベルの色を解決する。マウント時に 1 度だけ呼ぶ。
  *
  * パネルの 3 色は同じトークンに不透明度だけ変えて焼き込む。重みごとに文字列を作らず、
- * 面ごとの不透明度は `globalAlpha` で与える（#4 spec §8）。
+ * 面ごとの不透明度は `globalAlpha` で与える。
  */
 export function readColors(readToken: TokenReader): PanelColors {
   const low = parseHex(readToken('--color-scatter-bg-low', ''));
@@ -181,7 +181,7 @@ export function readColors(readToken: TokenReader): PanelColors {
   }
   return {
     ground: low === null || high === null ? null : { low, high },
-    // 画像を作れないときのべた塗り。トークン自体が欠けていれば透明（#4 spec §5.1 エラー）。
+    // 画像を作れないときのべた塗り。トークン自体が欠けていれば透明。
     groundFallback: low === null ? FALLBACK_GROUND_COLOR : readToken('--color-scatter-bg-low', FALLBACK_GROUND_COLOR),
     fill: pane === null ? FALLBACK_PANE_COLOR : toColorString(pane, PANE_FILL_ALPHA),
     grid: pane === null ? FALLBACK_PANE_COLOR : toColorString(pane, PANE_GRID_ALPHA),
@@ -195,7 +195,7 @@ function createProjected(): Projected {
   return { sx: 0, sy: 0, scale: 0, depth: 0 };
 }
 
-/** 面とラベルの器を作る。ラベルは縦 4 面の右の辺に 5 個ずつ（#4 spec §6.2）。画像は寸法が決まってから作る。 */
+/** 面とラベルの器を作る。ラベルは縦 4 面の右の辺に 5 個ずつ。画像は寸法が決まってから作る。 */
 export function createScene(): Scene {
   const labels: Label[] = [];
   const perWall: Label[] = [];
@@ -220,10 +220,10 @@ export function createScene(): Scene {
 }
 
 /**
- * 1 面を描く: 塗り → 格子 → 縁 → 影（#4 spec §6.7）。`globalAlpha` は呼び出し側が面の重みに設定してある。
+ * 1 面を描く: 塗り → 格子 → 縁 → 影。`globalAlpha` は呼び出し側が面の重みに設定してある。
  *
  * 格子線の端点は頂点 4 個の投影から線形補間する。透視では厳密に直線上に乗らないが、
- * 誤差は 1 px の線幅に対し 1〜3 px で見分けがつかず、面ごとの投影を頂点の 4 回に抑えられる（#4 spec §6.3）。
+ * 誤差は 1 px の線幅に対し 1〜3 px で見分けがつかず、面ごとの投影を頂点の 4 回に抑えられる。
  */
 export function drawPane(
   ctx: CanvasRenderingContext2D,
@@ -273,7 +273,7 @@ export function drawPane(
   ctx.closePath();
   ctx.stroke();
 
-  // 影。バケット順の配列は render が 1 フレームに 1 度作ったものを全面で使い回す（Requirement 4.8）。
+  // 影。バケット順の配列は render が 1 フレームに 1 度作ったものを全面で使い回す。
   const shadow = buffers.shadow;
   projectPointsOnto(points, pane.fixedAxis, pane.fixedValue, SHADOW_STRIDE, yaw, pitch, view, shadow);
   const counts = buffers.shadowCounts;

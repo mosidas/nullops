@@ -13,6 +13,4 @@
 1. `wails build -devtools` を実行する。`build/bin` にアプリができる。
 2. できたアプリを開く。ダッシュボードが表示される。
 3. ⌘⇧F12 を押す。Web インスペクタが開く。
-4. コンソールで `window.nullops.enableFrameStats()` を実行する。60 フレームごとに、5 パネルの n・mean・p95・max が出力される。
-
-描画の負荷を増やす変更を設計するときは、[Canvas 2D による多要素描画で p95 を悪化させない設計指針](adr/0002-canvas2d-drawcall-budget-for-p95.md) に従う。
+4. コンソールで `window.nullops.enableFrameStats()` を実行する。5 秒ごとに、5 パネルの n・mean・p95・max が出力される。

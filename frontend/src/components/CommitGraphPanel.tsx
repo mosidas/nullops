@@ -6,7 +6,7 @@ import { type CommitRowLayout, commitLaneX, commitRowLayout, commitRowY, visible
 import { loadSnapshot, subscribeCommits } from '../lib/feed';
 import { recordFrame } from '../lib/framestats';
 
-/** 計測器へ渡すパネル名（spec.md §9.1）。 */
+/** 計測器へ渡すパネル名。 */
 const PANEL_NAME = 'commit';
 
 /**
@@ -14,7 +14,7 @@ const PANEL_NAME = 'commit';
  *
  * 生成された main.Commit はメソッド convertValues を持つクラスだが、
  * イベントで届く payload も Snapshot の戻り値も素の JSON であって
- * インスタンスではない（unit #2 の Scatter3DPanel と同じ扱い）。
+ * インスタンスではない。
  */
 type Commit = Pick<main.Commit, 'seq' | 'id' | 'lane' | 'parents' | 'branch' | 'summary'>;
 
@@ -27,10 +27,10 @@ type Commit = Pick<main.Commit, 'seq' | 'id' | 'lane' | 'parents' | 'branch' | '
 const MAX_COMMITS = 120;
 
 /**
- * トークンの解決に失敗したときの退避先（受け入れ基準 11.5）。
+ * トークンの解決に失敗したときの退避先。
  *
  * 16 進の直値を置かないのは、色の正本を globals.css の @theme に一本化する
- * 規律のため（受け入れ基準 11.4）。unit #2 が採った折衷を踏襲する。
+ * 規律のため。Scatter3DPanel.tsx と同じ折衷を採る。
  */
 const FALLBACK_COMMIT_COLOR = 'white';
 const FALLBACK_TEXT_COLOR = 'white';
@@ -47,7 +47,7 @@ type PanelColors = { commit: string; text: string; dim: string; background: stri
  */
 const MAX_LANES = 4;
 
-/** レーン 0（主線）と、それ以外のレーンの不透明度（受け入れ基準 9.5）。 */
+/** レーン 0（主線）と、それ以外のレーンの不透明度。 */
 const ALPHA_MAIN_LANE = 1.0;
 const ALPHA_SIDE_LANE = 0.5;
 
@@ -62,7 +62,7 @@ const EDGE_WIDTH = 1.4;
 const FONT_SIZE = 11;
 const TEXT_GAP = 6;
 
-/** 右端に残す余白。文字が枠の縁に触れないようにする（受け入れ基準 11.3）。 */
+/** 右端に残す余白。文字が枠の縁に触れないようにする。 */
 const RIGHT_PADDING = 6;
 
 /** 切り詰めた文字列の末尾に付ける印。画面に出る文字は英語のまま扱う。 */
@@ -80,7 +80,7 @@ const FALLBACK_FONT_FAMILY = 'monospace';
  * @theme のトークンを実行時に解決する。
  *
  * Canvas 2D は CSS クラスを解釈せず色文字列を要求するため、トークンへ従う
- * 手段が getComputedStyle による解決に限られる（spec.md §3 前提 6）。
+ * 手段が getComputedStyle による解決に限られる。
  */
 function readToken(name: string, fallback: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -91,7 +91,7 @@ function readToken(name: string, fallback: string): string {
  * 届いたコミットを既存の履歴へ併合し、新しい順に並べた配列を返す。
  *
  * Seq を鍵に重複を 1 件へ潰すのは、購読とスナップショットの取得が
- * 同じコミットを重ねて運ぶため（受け入れ基準 8.2）。
+ * 同じコミットを重ねて運ぶため。
  */
 function mergeCommits(current: readonly Commit[], incoming: readonly Commit[]): Commit[] {
   const bySeq = new Map<number, Commit>();
@@ -101,7 +101,7 @@ function mergeCommits(current: readonly Commit[], incoming: readonly Commit[]): 
   for (const commit of incoming) {
     bySeq.set(commit.seq, commit);
   }
-  // 新しい順。描画は 0 番目を上端に置く（受け入れ基準 9.3）。
+  // 新しい順。描画は 0 番目を上端に置く。
   const merged = Array.from(bySeq.values()).sort((a, b) => b.seq - a.seq);
   merged.length = Math.min(merged.length, MAX_COMMITS);
   return merged;
@@ -109,10 +109,6 @@ function mergeCommits(current: readonly Commit[], incoming: readonly Commit[]): 
 
 /**
  * 擬似コミット履歴を Canvas 2D へ描く。
- *
- * 'use client' をこの葉のコンポーネントに置くのは、DashboardGrid と page.tsx へ
- * 広げると Strict Mode が描画を 2 回呼び、作業単位 dashboard-shell の
- * 受け入れ基準 1.4 を破るため。
  */
 export function CommitGraphPanel(): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -124,7 +120,7 @@ export function CommitGraphPanel(): React.JSX.Element {
   // 配置の計算を CSS ピクセルで行い、devicePixelRatio を変換行列側へ寄せるため。
   const viewRef = useRef({ width: 0, height: 0 });
 
-  // キャンバスの寸法を枠と devicePixelRatio へ追随させる（受け入れ基準 11.1・11.2）。
+  // キャンバスの寸法を枠と devicePixelRatio へ追随させる。
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) {
@@ -135,7 +131,7 @@ export function CommitGraphPanel(): React.JSX.Element {
       const rect = canvas.getBoundingClientRect();
       viewRef.current = { width: rect.width, height: rect.height };
       // 0 のときは属性を書き換えない。0 の canvas への setTransform は
-      // 意味が無く、描画側は viewRef の 0 を見てフレームを飛ばす（受け入れ基準 9.8）。
+      // 意味が無く、描画側は viewRef の 0 を見てフレームを飛ばす。
       if (rect.width === 0 || rect.height === 0) {
         return;
       }
@@ -155,7 +151,7 @@ export function CommitGraphPanel(): React.JSX.Element {
     // グリッドの再配置でも変わり、window の resize だけでは取り逃すため。
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
-    // アンマウントで観測を止める（受け入れ基準 11.7）。
+    // アンマウントで観測を止める。
     return () => {
       observer.disconnect();
     };
@@ -163,7 +159,7 @@ export function CommitGraphPanel(): React.JSX.Element {
 
   useEffect(() => {
     // スナップショットより先に購読を始めるのは、取得中に届いたフレームを
-    // 落とさないため（受け入れ基準 8.1）。
+    // 落とさないため。
     const unsubscribe = subscribeCommits((batch) => {
       commitsRef.current = mergeCommits(commitsRef.current, batch);
     });
@@ -171,16 +167,15 @@ export function CommitGraphPanel(): React.JSX.Element {
     loadSnapshot()
       .then((snapshot) => {
         // Seq を鍵に併合する。取得のあいだに購読側が新しいコミットを受けている
-        // 場合があり、無条件に上書きすると表示が巻き戻る（受け入れ基準 8.2）。
+        // 場合があり、無条件に上書きすると表示が巻き戻る。
         commitsRef.current = mergeCommits(commitsRef.current, snapshot.commits);
       })
       .catch((reason: unknown) => {
-        // 画面にエラーを出さず空の履歴で開始する。以後の更新イベントで表示は埋まる
-        // （受け入れ基準 8.5）。
+        // 画面にエラーを出さず空の履歴で開始する。以後の更新イベントで表示は埋まる。
         console.error('初期スナップショットの取得に失敗した。空のコミット履歴で開始する:', reason);
       });
 
-    // アンマウントで購読を解除する（受け入れ基準 8.4）。
+    // アンマウントで購読を解除する。
     return unsubscribe;
   }, []);
 
@@ -192,23 +187,23 @@ export function CommitGraphPanel(): React.JSX.Element {
     }
     const ctx = canvas.getContext('2d');
     if (ctx === null) {
-      // 画面にエラーを出さず、枠は空のまま残す（spec.md §5.6）。
+      // 画面にエラーを出さず、枠は空のまま残す。
       console.error('Canvas の 2D コンテキストを取得できない。コミットグラフの描画を行わない');
       return;
     }
 
     // 色はマウント時に 1 度だけ読む。毎フレーム読むと描画のたびに
-    // スタイル計算が走る（受け入れ基準 11.6）。
+    // スタイル計算が走る。
     const colors: PanelColors = {
       commit: readToken('--color-accent-commit', FALLBACK_COMMIT_COLOR),
       text: readToken('--color-text', FALLBACK_TEXT_COLOR),
       dim: readToken('--color-text-dim', FALLBACK_DIM_COLOR),
       background: readToken('--color-surface-1', FALLBACK_BACKGROUND_COLOR),
     };
-    // 色と同じくマウント時に 1 度だけ組み立てる（受け入れ基準 11.6）。
+    // 色と同じくマウント時に 1 度だけ組み立てる。
     const font = `${FONT_SIZE}px ${readToken('--font-mono', FALLBACK_FONT_FAMILY)}`;
 
-    // 前フレームの描画条件。変化していなければ描き直さない（受け入れ基準 9.7）。
+    // 前フレームの描画条件。変化していなければ描き直さない。
     let drawnSeq = -1;
     let drawnWidth = -1;
     let drawnHeight = -1;
@@ -217,12 +212,12 @@ export function CommitGraphPanel(): React.JSX.Element {
     const frame = (): void => {
       handle = window.requestAnimationFrame(frame);
       // 早期 return より前に記録する。描き直しを省いたフレームも 1 枚として
-      // 数えないと、パネルごとのフレーム間隔が比較できなくなるため（spec.md §9.1）。
+      // 数えないと、パネルごとのフレーム間隔が比較できなくなるため。
       recordFrame(PANEL_NAME, performance.now());
 
       const view = viewRef.current;
       if (view.width === 0 || view.height === 0) {
-        // 0 除算で NaN を画面へ出さない（受け入れ基準 9.8）。
+        // 0 除算で NaN を画面へ出さない。
         return;
       }
 
@@ -230,7 +225,7 @@ export function CommitGraphPanel(): React.JSX.Element {
       const latestSeq = commits.length === 0 ? 0 : commits[0].seq;
       if (latestSeq === drawnSeq && view.width === drawnWidth && view.height === drawnHeight) {
         // 静止した図であり、同じ画を描き直しても 6 パネル同時稼働時の負荷が
-        // 増えるだけである（spec.md §3 前提 2）。
+        // 増えるだけである。
         return;
       }
       drawnSeq = latestSeq;
@@ -241,7 +236,7 @@ export function CommitGraphPanel(): React.JSX.Element {
     };
 
     handle = window.requestAnimationFrame(frame);
-    // アンマウントでループを止める（受け入れ基準 11.7）。止めないと外れた
+    // アンマウントでループを止める。止めないと外れた
     // キャンバスへ描き続け、パネルの数だけ無駄なフレームが積み上がる。
     return () => {
       window.cancelAnimationFrame(handle);
@@ -249,8 +244,7 @@ export function CommitGraphPanel(): React.JSX.Element {
   }, []);
 
   // 枠いっぱいに広げる。block にするのは、inline 要素の行下の余白で
-  // 枠がわずかに縦へ溢れ、ページ側にスクロールバーが出るのを防ぐため
-  // （受け入れ基準 11.3）。
+  // 枠がわずかに縦へ溢れ、ページ側にスクロールバーが出るのを防ぐため。
   return <canvas ref={canvasRef} className="block h-full w-full" />;
 }
 
@@ -281,7 +275,7 @@ function render(
 
   // 行の高さはレーン数に依らないが、そこへ寄りかからないよう 2 段で決める。
   // まず上限のレーン数で枠に収まる行数を出し、その範囲で実際に使われている
-  // レーン数を数え直してから配置を確定する（受け入れ基準 9.3）。
+  // レーン数を数え直してから配置を確定する。
   const provisional = commitRowLayout(view, MAX_LANES);
   const count = Math.min(visibleCommitCount(view, provisional), commits.length);
 
@@ -291,7 +285,7 @@ function render(
   }
   const layout = commitRowLayout(view, usedLanes);
 
-  // 親の行位置を引くための索引。描画範囲の外の親は線を引かない（受け入れ基準 9.4）。
+  // 親の行位置を引くための索引。描画範囲の外の親は線を引かない。
   const rowBySeq = new Map<number, number>();
   for (let i = 0; i < count; i += 1) {
     rowBySeq.set(commits[i].seq, i);
@@ -368,7 +362,7 @@ function drawDots(
   ctx.globalAlpha = 1;
 }
 
-/** 各行にブランチ名と要約を添える。いずれも枠の幅で切り詰める（受け入れ基準 9.6）。 */
+/** 各行にブランチ名と要約を添える。いずれも枠の幅で切り詰める。 */
 function drawLabels(
   ctx: CanvasRenderingContext2D,
   commits: readonly Commit[],
@@ -400,7 +394,7 @@ function drawLabels(
   }
 }
 
-/** レーン 0（主線）を最も強く描く（受け入れ基準 9.5)。 */
+/** レーン 0（主線）を最も強く描く。 */
 function laneAlpha(lane: number): number {
   return lane === 0 ? ALPHA_MAIN_LANE : ALPHA_SIDE_LANE;
 }

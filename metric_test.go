@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// 受け入れ基準 2.1: Values の長さは metricSeriesCount にちょうど等しい。
+// Values の長さは metricSeriesCount にちょうど等しい。
 func TestNewMetricPointKeepsValueCount(t *testing.T) {
 	got, err := newMetricPoint(1, []float64{0.0, 0.5, 1.0})
 	if err != nil {
@@ -20,7 +20,7 @@ func TestNewMetricPointKeepsValueCount(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.2・2.3・2.4: 不変条件の違反は errors.Is で識別できる error になる。
+// 不変条件の違反は errors.Is で識別できる error になる。
 func TestNewMetricPointRejectsInvalid(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -48,7 +48,7 @@ func TestNewMetricPointRejectsInvalid(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.5: 渡されたスライスを複製し、生成後の書き換えが波及しない。
+// 渡されたスライスを複製し、生成後の書き換えが波及しない。
 func TestNewMetricPointCopiesValues(t *testing.T) {
 	values := []float64{0.1, 0.2, 0.3}
 	got, err := newMetricPoint(1, values)
@@ -62,7 +62,7 @@ func TestNewMetricPointCopiesValues(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.1・4.4: Value と Display の範囲、および Zone が Value から一意に決まる。
+// Value と Display の範囲、および Zone が Value から一意に決まる。
 func TestNewGaugeReadingDerivesDisplayAndZone(t *testing.T) {
 	tests := []struct {
 		value       float64
@@ -97,7 +97,7 @@ func TestNewGaugeReadingDerivesDisplayAndZone(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.4: 同じ Value につねに同じ Zone を返す。
+// 同じ Value につねに同じ Zone を返す。
 func TestGaugeZoneForIsDeterministic(t *testing.T) {
 	for i := range 101 {
 		value := float64(i) / 100.0
@@ -110,7 +110,7 @@ func TestGaugeZoneForIsDeterministic(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 4.2・4.3: 不変条件の違反は errors.Is で識別できる error になる。
+// 不変条件の違反は errors.Is で識別できる error になる。
 func TestNewGaugeReadingRejectsInvalid(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -138,7 +138,7 @@ func TestNewGaugeReadingRejectsInvalid(t *testing.T) {
 	}
 }
 
-// 受け入れ基準 2.6: ID・Unit の空文字と改行を弾く。
+// ID・Unit の空文字と改行を弾く。
 func TestNewMetricSeriesMetaRejectsInvalid(t *testing.T) {
 	tests := []struct {
 		name    string

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* static を付けない @theme にしないのは、後続の作業単位が var() で直に参照する
+/* static を付けない @theme にしないのは、Canvas・WebGL のパネルが getComputedStyle で直に読む
    トークンまで未使用と見なされて出力から落ちるのを避けるため。 */
 @theme static {
   --color-surface-0: #10141c;
@@ -14,7 +14,6 @@
   --color-accent-line: #73daca;
   --color-accent-graph: #9ece6a;
   --color-accent-gauge: #ff9e64;
-  --color-accent-scatter: #ff7eb6;
 
   /* 3D 散布図のカラーマップの停止色。地形は色相を時間で回すため、彩度の高い 3 色にする。 */
   --color-scatter-terrain-low: #2f6df6;

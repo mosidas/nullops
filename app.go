@@ -86,9 +86,9 @@ func (a *App) startup(ctx context.Context) {
 // 種は math/rand のグローバル生成器（Go 1.20 以降は自動で種が入る）から取る。
 // 画面に出る擬似データの見え方が起動ごとに変わればよく、暗号強度は要らない。
 //
-// math/rand/v2 を使わないのは、Wails v2.13.0 の bindings 生成が
-// `internal error: package "math/rand/v2" without types was imported` で
-// 失敗し、wails build が通らないため（wails generate module では再現しない）。
+// math/rand/v2 に移さないのは、全生成器が受け取る *rand.Rand の型と、種を固定した
+// テストを書き換えることになり、擬似データには v1 で足りるため。v2 を import すると
+// bindings 生成が失敗したのは Wails v2.13.0 のときで、v2.17.1 の wails build では通る。
 func newSeededRand() *rand.Rand {
 	return rand.New(rand.NewSource(rand.Int63()))
 }

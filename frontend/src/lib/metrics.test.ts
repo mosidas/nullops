@@ -202,6 +202,23 @@ describe('mergePoints', () => {
     );
   });
 
+  // パネルに届く束は、購読の 1 点か、Seq が一意で昇順の履歴なので、束の中の重複と順は直さない。
+  it('束の点がすべて最新より新しいときは、束の中の重複と順をそのまま足す', () => {
+    const duplicated = mergePoints(points(1, 2), [
+      { seq: 3, from: 'subscribe' },
+      { seq: 3, from: 'subscribe' },
+    ]);
+    assert.deepEqual(seqs(duplicated), [1, 2, 3, 3]);
+    const unordered = mergePoints(
+      [],
+      [
+        { seq: 2, from: 'snapshot' },
+        { seq: 1, from: 'snapshot' },
+      ],
+    );
+    assert.deepEqual(seqs(unordered), [2, 1]);
+  });
+
   it('すでに在る Seq の点が届いても、件数を増やさない', () => {
     assert.deepEqual(seqs(mergePoints(points(1, 3), points(3, 3, 'subscribe'))), [1, 2, 3]);
   });

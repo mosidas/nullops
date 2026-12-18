@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { approach, dialAngle, dialGeometry, plotArea, plotX, plotY, visiblePointCount } from './metrics.ts';
+import {
+  adoptReading,
+  approach,
+  dialAngle,
+  dialGeometry,
+  MAX_POINTS,
+  mergePoints,
+  plotArea,
+  plotX,
+  plotY,
+  visiblePointCount,
+} from './metrics.ts';
 
 // 枠の寸法の型は metrics.ts の外へ出ていないので、関数の引数から取る。
 type View = Parameters<typeof plotArea>[0];
@@ -159,5 +170,90 @@ describe('タコメータの配置', () => {
       approach(0.9, 0.1, 0.5);
       assert.deepEqual(sample(), first, `${label(view)}: 別の枠の計算を挟んだら値が変わった`);
     }
+  });
+});
+
+type Point = { seq: number; from: string };
+
+function points(from: number, to: number, origin = 'snapshot'): Point[] {
+  const out: Point[] = [];
+  for (let seq = from; seq <= to; seq += 1) {
+    out.push({ seq, from: origin });
+  }
+  return out;
+}
+
+const seqs = (list: readonly Point[]): number[] => list.map((p) => p.seq);
+
+describe('mergePoints', () => {
+  it('購読で届いた新しい点は、古い順の末尾に足す', () => {
+    assert.deepEqual(seqs(mergePoints(points(1, 2), points(3, 3, 'subscribe'))), [1, 2, 3]);
+  });
+
+  // 購読を先に始めるので、スナップショットの応答には、購読で届いた点と同じ Seq の点が入りうる。
+  it('購読とスナップショットの点を Seq で併合し、同じ Seq を 1 件だけ残す', () => {
+    const subscribed = points(5, 7, 'subscribe');
+    const merged = mergePoints(subscribed, points(1, 6));
+    assert.deepEqual(seqs(merged), [1, 2, 3, 4, 5, 6, 7]);
+    // 同じ Seq は incoming の側(ここではスナップショット)が残る。
+    assert.deepEqual(
+      merged.slice(4).map((p) => p.from),
+      ['snapshot', 'snapshot', 'subscribe'],
+    );
+  });
+
+  // パネルに届く束は、購読の 1 点か、Seq が一意で昇順の履歴なので、束の中の重複と順は直さない。
+  it('束の点がすべて最新より新しいときは、束の中の重複と順をそのまま足す', () => {
+    const duplicated = mergePoints(points(1, 2), [
+      { seq: 3, from: 'subscribe' },
+      { seq: 3, from: 'subscribe' },
+    ]);
+    assert.deepEqual(seqs(duplicated), [1, 2, 3, 3]);
+    const unordered = mergePoints(
+      [],
+      [
+        { seq: 2, from: 'snapshot' },
+        { seq: 1, from: 'snapshot' },
+      ],
+    );
+    assert.deepEqual(seqs(unordered), [2, 1]);
+  });
+
+  it('すでに在る Seq の点が届いても、件数を増やさない', () => {
+    assert.deepEqual(seqs(mergePoints(points(1, 3), points(3, 3, 'subscribe'))), [1, 2, 3]);
+  });
+
+  it('上限の 240 点を超えたら、古い側を捨てる', () => {
+    assert.equal(MAX_POINTS, 240);
+    // 末尾に足す経路。
+    const appended = mergePoints(points(1, 240), points(241, 241, 'subscribe'));
+    assert.equal(appended.length, 240);
+    assert.equal(appended[0].seq, 2);
+    assert.equal(appended.at(-1)?.seq, 241);
+    // 古い点が混ざって並べ替える経路。
+    const sorted = mergePoints(points(200, 300, 'subscribe'), points(1, 210));
+    assert.equal(sorted.length, 240);
+    assert.equal(sorted[0].seq, 61);
+    assert.equal(sorted.at(-1)?.seq, 300);
+    // 上限ちょうどでは捨てない。
+    assert.equal(mergePoints(points(1, 239), points(240, 240)).length, 240);
+    assert.equal(mergePoints(points(100, 240), points(1, 100)).length, 240);
+  });
+});
+
+describe('adoptReading', () => {
+  type Reading = { seq: number; value: number };
+
+  it('Seq が大きい読みを針の目標にする', () => {
+    const current: Reading = { seq: 4, value: 0.3 };
+    const incoming: Reading = { seq: 5, value: 0.8 };
+    assert.equal(adoptReading(current, incoming), incoming);
+  });
+
+  // 購読を先に始めるので、スナップショットの応答の読みが、購読で届いた読みより古いことがある。
+  it('Seq が目標以下の読みは捨て、針を巻き戻さない', () => {
+    const current: Reading = { seq: 5, value: 0.8 };
+    assert.equal(adoptReading(current, { seq: 4, value: 0.1 }), current);
+    assert.equal(adoptReading(current, { seq: 5, value: 0.1 }), current);
   });
 });

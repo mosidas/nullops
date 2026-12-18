@@ -5,6 +5,7 @@ import {
   ELEVATION_RANGE,
   elevationLabels,
   formatTick,
+  isLabelDrawable,
   type Label,
   type LabelFrame,
   labelFrame,
@@ -209,5 +210,63 @@ describe('labelFrame', () => {
     const [label] = elevationLabels('zNeg', 'right', []);
     const out = labelFrame(label, Math.PI, SCATTER_PITCH, VIEW, 1, scratch(), frame());
     assert.ok(out.a < 0);
+  });
+});
+
+describe('isLabelDrawable', () => {
+  // 描ける条件をすべて満たす変換。各検査で 1 つずつ崩す。
+  const drawable = (): LabelFrame => ({ a: 0.5, b: 0, c: 0, d: -0.5, e: 0, f: 0, shrink: 0.8 });
+
+  it('鏡像にならず、潰れず、8 px 以上のラベルは描く', () => {
+    assert.equal(isLabelDrawable(drawable(), 13, 1), true);
+  });
+
+  it('a が負(鏡像)のラベルは描かない。a = 0 は描く', () => {
+    assert.equal(isLabelDrawable({ ...drawable(), a: -1e-9 }, 13, 1), false);
+    assert.equal(isLabelDrawable({ ...drawable(), a: 0 }, 13, 1), true);
+  });
+
+  it('shrink が 0.35 未満のラベルは描かない。0.35 ちょうどは描く', () => {
+    assert.equal(isLabelDrawable({ ...drawable(), shrink: 0.3499 }, 13, 1), false);
+    assert.equal(isLabelDrawable({ ...drawable(), shrink: 0.35 }, 13, 1), true);
+  });
+
+  it('fontPx × 錨の scale が 8 未満のラベルは描かない。8 ちょうどは描く', () => {
+    assert.equal(isLabelDrawable(drawable(), 13, 7.99 / 13), false);
+    assert.equal(isLabelDrawable(drawable(), 16, 0.5), true);
+    assert.equal(isLabelDrawable(drawable(), 14, 0.5), false);
+  });
+
+  // 重み 0 の面は描画のループで飛ばすが、この判定だけでも鏡像を描かないことを見る。
+  it('yaw = π で手前を向く面の鏡像のラベルは描かない', () => {
+    const s = scratch();
+    for (const label of elevationLabels('zNeg', 'right', [])) {
+      const out = labelFrame(label, Math.PI, SCATTER_PITCH, VIEW, 1, s, frame());
+      assert.equal(isLabelDrawable(out, label.fontPx, s[0].scale), false, label.text);
+    }
+  });
+
+  it('yaw を 1° 刻みで 1 周したとき、重みが正の面のラベルは鏡像として捨てない', () => {
+    const perWall = WALL_IDS.map((wall) => elevationLabels(wall, 'right', []));
+    const weights = new Float64Array(4);
+    const s = scratch();
+    const out = frame();
+    let checked = 0;
+    for (let deg = 0; deg <= 360; deg += 1) {
+      const yaw = (deg * Math.PI) / 180;
+      wallWeights(yaw, weights);
+      for (let w = 0; w < 4; w += 1) {
+        if (weights[w] <= 0) continue;
+        for (const label of perWall[w]) {
+          labelFrame(label, yaw, SCATTER_PITCH, VIEW, 1, s, out);
+          // 鏡像以外の 2 条件を満たすときだけ、描くかどうかが a で決まる。
+          if (out.shrink < 0.35 || label.fontPx * s[0].scale < 8) continue;
+          assert.equal(isLabelDrawable(out, label.fontPx, s[0].scale), true, `${WALL_IDS[w]} deg=${deg}`);
+          checked += 1;
+        }
+      }
+    }
+    // 2 条件で全部を飛ばすと、この検査は何も見ないまま通る。
+    assert.ok(checked > 360, `見たラベルが ${checked} 個しか無い`);
   });
 });

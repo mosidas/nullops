@@ -144,3 +144,18 @@ export function labelFrame(
   out.shrink = alongLen / (origin.scale * radius);
   return out;
 }
+
+/** これより潰れたラベル(真横に近い面の文字)は読めないので描かない。 */
+const MIN_LABEL_SHRINK = 0.35;
+/** これより小さい文字(CSS px)は読めないので描かない。 */
+const MIN_LABEL_PX = 8;
+
+/**
+ * labelFrame で求めた変換のラベルを描くかどうか。鏡像（a < 0）・真横に近く潰れた文字・
+ * 8 px 未満の文字は描かない。
+ *
+ * anchorScale は labelFrame が scratch[0] に書いた錨の投影の scale。
+ */
+export function isLabelDrawable(frame: LabelFrame, fontPx: number, anchorScale: number): boolean {
+  return !(frame.a < 0 || frame.shrink < MIN_LABEL_SHRINK || fontPx * anchorScale < MIN_LABEL_PX);
+}

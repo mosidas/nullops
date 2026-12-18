@@ -51,7 +51,7 @@ func metricFrontendNumber(t *testing.T, path, name string) float64 {
 // 黙って捨てる。大きいと、Go が捨てた後も画面だけが点を持ち続け、開き直すたびに
 // 折れ線の長さが変わる。
 func TestTimeseriesPanelPointLimitMatchesMetricCapacity(t *testing.T) {
-	const path = "frontend/src/components/TimeseriesPanel.tsx"
+	const path = "frontend/src/lib/metrics.ts"
 
 	if got := metricFrontendNumber(t, path, "MAX_POINTS"); got != appMetricCapacity {
 		t.Errorf("%s の MAX_POINTS = %v で、app.go の appMetricCapacity は %d。保持数を変えるときは両方を同じ値にする", path, got, appMetricCapacity)

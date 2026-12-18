@@ -4,17 +4,10 @@ import { useEffect, useRef } from 'react';
 import type { main } from '../../wailsjs/go/models';
 import { loadSnapshot, type MetricFrame, subscribeMetrics } from '../lib/feed';
 import { recordFrame } from '../lib/framestats';
-import { type PlotArea, plotArea, plotX, plotY, visiblePointCount } from '../lib/metrics';
+import { mergePoints, type PlotArea, plotArea, plotX, plotY, visiblePointCount } from '../lib/metrics';
 
 /** framestats へ渡すパネル名。報告の 1 列ぶんの見出しになる。 */
 const PANEL_NAME = 'timeseries';
-
-/**
- * 保持する点の上限。Go 側の `appMetricCapacity` と対にする。
- *
- * 長時間の稼働で配列が伸び続けないようにするため。
- */
-const MAX_POINTS = 240;
 
 /**
  * トークンの解決に失敗したときの退避先。
@@ -59,7 +52,7 @@ const SWATCH_GAP = 4;
 
 /** 保持している時系列。描画のループが読む。 */
 type SeriesState = {
-  /** 古い順の点。件数は MAX_POINTS 以下。 */
+  /** 古い順の点。件数は metrics.ts の MAX_POINTS 以下。 */
   points: main.MetricPoint[];
   /** 最新の系列の見出し。Display がフレームごとに変わる。 */
   series: main.MetricSeriesMeta[];
@@ -77,38 +70,6 @@ const EMPTY_STATE: SeriesState = { points: [], series: [] };
 function readToken(name: string, fallback: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return value === '' ? fallback : value;
-}
-
-/**
- * 新しい点を取り込む。同じ Seq は 1 件だけ残し、古い側から溢れさせる。
- *
- * 購読とスナップショットの取得が同じ世代を重ねて運ぶため、Seq を鍵に
- * 併合する。
- */
-function mergePoints(current: main.MetricPoint[], incoming: readonly main.MetricPoint[]): main.MetricPoint[] {
-  if (incoming.length === 0) {
-    return current;
-  }
-
-  const latestSeq = current.length === 0 ? 0 : current[current.length - 1].seq;
-  // 追記だけで済む場合（購読で 1 点ずつ届く通常の経路）は並べ替えを避ける。
-  const appended = incoming.filter((p) => p.seq > latestSeq);
-  if (appended.length === incoming.length) {
-    const merged = current.concat(appended);
-    return merged.length > MAX_POINTS ? merged.slice(merged.length - MAX_POINTS) : merged;
-  }
-
-  // 古い世代が混ざる場合（スナップショットが購読より遅れて届く経路）だけ
-  // Map で重複を落として並べ替える。
-  const bySeq = new Map<number, main.MetricPoint>();
-  for (const p of current) {
-    bySeq.set(p.seq, p);
-  }
-  for (const p of incoming) {
-    bySeq.set(p.seq, p);
-  }
-  const merged = [...bySeq.values()].sort((a, b) => a.seq - b.seq);
-  return merged.length > MAX_POINTS ? merged.slice(merged.length - MAX_POINTS) : merged;
 }
 
 /**

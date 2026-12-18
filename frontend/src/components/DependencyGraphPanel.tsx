@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import type { main } from '../../wailsjs/go/models';
-import { lerp, type NodePlacement, placeNode } from '../lib/depgraph';
+import { advanceGraph, type GraphGenerations, healthColor, type NodePlacement, placeNodes } from '../lib/depgraph';
 import { loadSnapshot, subscribeGraph } from '../lib/feed';
 import { recordFrame } from '../lib/framestats';
 
@@ -91,27 +91,6 @@ function readToken(name: string, fallback: string): string {
 }
 
 /**
- * 補間のための 2 世代ぶんのグラフと、最新が届いた時刻。
- *
- * 1 つの ref にまとめて持つのは、3 つを別々に更新すると描画側が
- * 世代の食い違った組み合わせを読みうるため。
- */
-type GraphState = { previous: Graph; latest: Graph; arrivedAt: number };
-
-/**
- * 新しいグラフを取り込む。Seq が進んでいないものは捨てる。
- *
- * 購読とスナップショットの取得が同じ世代・古い世代を重ねて運ぶため、
- * Seq が大きいほうだけを描画対象にする。
- */
-function advance(current: GraphState, incoming: Graph, now: number): GraphState {
-  if (incoming.seq <= current.latest.seq) {
-    return current;
-  }
-  return { previous: current.latest, latest: incoming, arrivedAt: now };
-}
-
-/**
  * 擬似依存関係を Canvas 2D へ描く。
  */
 export function DependencyGraphPanel(): React.JSX.Element {
@@ -119,7 +98,7 @@ export function DependencyGraphPanel(): React.JSX.Element {
   // グラフを state に置かないのは、毎秒 1 回の更新で React の再描画を起こす必要が
   // ないため。描画は requestAnimationFrame のループが ref を読んで行う
   // （CLAUDE.md TypeScript 規約）。
-  const graphRef = useRef<GraphState>({ previous: EMPTY_GRAPH, latest: EMPTY_GRAPH, arrivedAt: 0 });
+  const graphRef = useRef<GraphGenerations<Graph>>({ previous: EMPTY_GRAPH, latest: EMPTY_GRAPH, arrivedAt: 0 });
   // 描画領域の CSS 上の寸法。バッキングストアの画素数と分けて持つのは、
   // 配置の計算を CSS ピクセルで行い、devicePixelRatio を変換行列側へ寄せるため。
   const viewRef = useRef({ width: 0, height: 0 });
@@ -165,14 +144,14 @@ export function DependencyGraphPanel(): React.JSX.Element {
     // スナップショットより先に購読を始めるのは、取得中に届いたフレームを
     // 落とさないため。
     const unsubscribe = subscribeGraph((graph) => {
-      graphRef.current = advance(graphRef.current, graph, performance.now());
+      graphRef.current = advanceGraph(graphRef.current, graph, performance.now());
     });
 
     loadSnapshot()
       .then((snapshot) => {
         // 取得のあいだに購読側が新しい世代を受けている場合があり、無条件に
         // 上書きすると表示が巻き戻る。
-        graphRef.current = advance(graphRef.current, snapshot.graph, performance.now());
+        graphRef.current = advanceGraph(graphRef.current, snapshot.graph, performance.now());
       })
       .catch((reason: unknown) => {
         // 画面にエラーを出さず空のグラフで開始する。以後の更新イベントで表示は埋まる。
@@ -253,7 +232,7 @@ function render(
   ctx: CanvasRenderingContext2D,
   canvas: HTMLCanvasElement,
   view: { width: number; height: number },
-  state: GraphState,
+  state: GraphGenerations<Graph>,
   now: number,
   colors: PanelColors,
   font: string,
@@ -274,33 +253,12 @@ function render(
   // lerp 側でも 0〜1 の外を端点へ丸める。
   const t = (now - state.arrivedAt) / GRAPH_INTERVAL_MS;
 
-  const { previousById, placements } = scratch;
-  previousById.clear();
-  for (const node of state.previous.nodes) {
-    previousById.set(node.id, node);
-  }
-
-  placements.clear();
-  for (const node of state.latest.nodes) {
-    const previous = previousById.get(node.id);
-    if (previous === undefined) {
-      // 直前の世代に居ないノードは補間せず最新の座標をそのまま使う。
-      // 原点から飛んでくるように見せないため。
-      placements.set(node.id, placeNode(node.x, node.y, node.load, view));
-      continue;
-    }
-    // 負荷も混ぜるのは、半径だけが毎秒 1 回跳ねると座標を補間した意味が
-    // 消えるため。座標の補間が要件で、半径はその見え方に従う。
-    placements.set(
-      node.id,
-      placeNode(lerp(previous.x, node.x, t), lerp(previous.y, node.y, t), lerp(previous.load, node.load, t), view),
-    );
-  }
+  placeNodes(state.previous.nodes, state.latest.nodes, t, view, scratch.previousById, scratch.placements);
 
   // エッジを先に、ノードを後に描く。線がノードの円の上に重ならないようにするため。
-  drawEdges(ctx, state.latest.edges, placements, colors);
-  drawNodes(ctx, state.latest.nodes, placements, colors, scratch.healthGroups);
-  drawLabels(ctx, state.latest.nodes, placements, colors, font);
+  drawEdges(ctx, state.latest.edges, scratch.placements, colors);
+  drawNodes(ctx, state.latest.nodes, scratch.placements, colors, scratch.healthGroups);
+  drawLabels(ctx, state.latest.nodes, scratch.placements, colors, font);
 }
 
 /** エッジを流量に応じた太さと濃さで引く。両端の配置が揃わないエッジは描かない。 */
@@ -418,24 +376,5 @@ function drawLabels(
       continue;
     }
     ctx.fillText(node.id, placement.cx, placement.cy + placement.radius + LABEL_OFFSET);
-  }
-}
-
-/**
- * 健康状態を色へ写す。ok・warn・down を互いに異なる色にする。
- *
- * 未知の値を ok ではなく dim へ落とすのは、Go 側が 3 値以外を返しえない契約
- *を破ったときに、正常として見過ごさないため。
- */
-function healthColor(health: string, colors: PanelColors): string {
-  switch (health) {
-    case 'ok':
-      return colors.ok;
-    case 'warn':
-      return colors.warn;
-    case 'down':
-      return colors.down;
-    default:
-      return colors.dim;
   }
 }

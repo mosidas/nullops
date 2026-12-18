@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { main } from '../../wailsjs/go/models';
 import { loadSnapshot, subscribeScatter } from '../lib/feed';
 import { recordFrame } from '../lib/framestats';
-import { labelFrame } from '../lib/labels';
+import { isLabelDrawable, labelFrame } from '../lib/labels';
 import { advanceOrbit, beginDrag, createOrbit, dragBy, endDrag, type Orbit } from '../lib/orbit';
 import { buildRamp, DEPTH_BANDS, PALETTE_STEPS, rotateHue, TERRAIN_CYCLE_MS, TERRAIN_PHASES } from '../lib/palette';
 import { PANES, WALL_IDS, wallWeights } from '../lib/panes';
@@ -314,8 +314,7 @@ function render(
     for (let i = k * perWall; i < (k + 1) * perWall; i += 1) {
       const label = labels[i];
       labelFrame(label, yaw, pitch, view, scene.dpr, scratch, frame);
-      // 鏡像（a < 0）・真横に近く潰れた文字（shrink < 0.35）・8 px 未満の文字は描かない。
-      if (frame.a < 0 || frame.shrink < 0.35 || label.fontPx * scratch[0].scale < 8) {
+      if (!isLabelDrawable(frame, label.fontPx, scratch[0].scale)) {
         continue;
       }
       const image = images[i];

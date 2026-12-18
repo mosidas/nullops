@@ -1,5 +1,5 @@
 /**
- * 折れ線グラフとタコメータの配置をキャンバス座標へ写す純関数。
+ * 折れ線グラフとタコメータの配置をキャンバス座標へ写し、届いた点と読みを取り込む純関数。
  *
  * 描画コンポーネントから配置の計算を切り離すのは、project.ts・
  * depgraph.ts と同じ規律による。折れ線とタコメータを 1 ファイルへ
@@ -127,4 +127,53 @@ export function dialAngle(value: number, dial: DialGeometry): number {
 export function approach(current: number, target: number, rate: number): number {
   const r = Math.min(1, Math.max(0, rate));
   return current + (target - current) * r;
+}
+
+/**
+ * 折れ線が保持する点の上限。Go 側の `appMetricCapacity` と対にする。
+ *
+ * 長時間の稼働で配列が伸び続けないようにするため。
+ */
+export const MAX_POINTS = 240;
+
+/**
+ * 新しい点を取り込む。同じ Seq は 1 件だけ残し、古い側から溢れさせる。
+ *
+ * 購読とスナップショットの取得が同じ世代を重ねて運ぶため、Seq を鍵に
+ * 併合する。
+ */
+export function mergePoints<T extends { seq: number }>(current: T[], incoming: readonly T[]): T[] {
+  if (incoming.length === 0) {
+    return current;
+  }
+
+  const latestSeq = current.length === 0 ? 0 : current[current.length - 1].seq;
+  // 追記だけで済む場合（購読で 1 点ずつ届く通常の経路）は並べ替えを避ける。
+  const appended = incoming.filter((p) => p.seq > latestSeq);
+  if (appended.length === incoming.length) {
+    const merged = current.concat(appended);
+    return merged.length > MAX_POINTS ? merged.slice(merged.length - MAX_POINTS) : merged;
+  }
+
+  // 古い世代が混ざる場合（スナップショットが購読より遅れて届く経路）だけ
+  // Map で重複を落として並べ替える。
+  const bySeq = new Map<number, T>();
+  for (const p of current) {
+    bySeq.set(p.seq, p);
+  }
+  for (const p of incoming) {
+    bySeq.set(p.seq, p);
+  }
+  const merged = [...bySeq.values()].sort((a, b) => a.seq - b.seq);
+  return merged.length > MAX_POINTS ? merged.slice(merged.length - MAX_POINTS) : merged;
+}
+
+/**
+ * 新しい読みを取り込む。Seq が進んでいないものは捨てる。
+ *
+ * 購読とスナップショットの取得が同じ世代・古い世代を重ねて運ぶため、
+ * Seq が大きいほうだけを目標にする。針の巻き戻しを防ぐ。
+ */
+export function adoptReading<T extends { seq: number }>(current: T, incoming: T): T {
+  return incoming.seq > current.seq ? incoming : current;
 }

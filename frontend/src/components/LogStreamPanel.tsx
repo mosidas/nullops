@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { main } from '../../wailsjs/go/models';
 import { loadSnapshot, subscribeLog } from '../lib/feed';
+import { mergeLogLines } from '../lib/logstream';
 
 // このパネルだけ framestats の recordFrame を呼ばない。描画が DOM と React の
 // 再描画で進み requestAnimationFrame のループを持たないため、記録できるのは
@@ -10,36 +11,6 @@ import { loadSnapshot, subscribeLog } from '../lib/feed';
 // 同じ報告へ混ぜると p95 20 ms の判定基準が常に不合格を指し、
 // 判断の材料を壊す。このパネルが主スレッドを占める影響は、同じスレッドで回る
 // 他 5 パネルのフレーム間隔の悪化として現れるので取りこぼさない。
-
-// 表示行数の上限。古い行から捨てる。
-const MAX_LINES = 300;
-
-/**
- * Seq の昇順で併合し、同一 Seq を 1 行だけ残す。
- *
- * 購読とスナップショットは時間の窓が重なるため（購読を先に始めてから
- * スナップショットを取る）、同じ行が両方に現れうる。Seq は Go 側が
- * 1 から 1 ずつ採番する一意な番号なので、これを鍵に重複を落とす。
- * 併合の結果は新しい順ではなく古い順のまま MAX_LINES 行へ切り詰める。
- */
-function mergeBySeq(base: readonly main.LogLine[], incoming: readonly main.LogLine[]): main.LogLine[] {
-  const bySeq = new Map<number, main.LogLine>();
-  for (const line of base) {
-    bySeq.set(line.seq, line);
-  }
-  for (const line of incoming) {
-    bySeq.set(line.seq, line);
-  }
-  const merged = Array.from(bySeq.values()).sort(compareSeq);
-  // 先頭（古い側）を落とす。表示は末尾へ追加され続けるため、上限を超えた分は
-  // 画面の外にある古い行である。
-  return merged.length > MAX_LINES ? merged.slice(merged.length - MAX_LINES) : merged;
-}
-
-// 再描画のたびに比較関数を作り直さないため、モジュールの定数として持つ。
-function compareSeq(a: main.LogLine, b: main.LogLine): number {
-  return a.seq - b.seq;
-}
 
 // 下端から何ピクセル以内なら「追従中」と見なすか。
 // 0 にしないのは、行の高さの端数やズーム倍率で scrollTop が下端ちょうどに
@@ -95,12 +66,12 @@ export function LogStreamPanel(): React.JSX.Element {
     // スナップショットより先に購読を始めるのは、取得中に届いた行を落とさないため。
     // 先に取得すると、取得の完了と購読の開始のあいだに送られた行が失われる。
     const unsubscribe = subscribeLog((batch) => {
-      setLines((prev) => mergeBySeq(prev, batch));
+      setLines((prev) => mergeLogLines(prev, batch));
     });
 
     loadSnapshot()
       .then((snapshot) => {
-        setLines((prev) => mergeBySeq(snapshot.log, prev));
+        setLines((prev) => mergeLogLines(snapshot.log, prev));
       })
       .catch((reason: unknown) => {
         // 画面にエラーを出さず 0 行で開始する。以後の差分イベントで表示は埋まる。

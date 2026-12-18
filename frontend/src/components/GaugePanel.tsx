@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { loadSnapshot, type MetricFrame, subscribeMetrics } from '../lib/feed';
 import { recordFrame } from '../lib/framestats';
-import { approach, type DialGeometry, dialAngle, dialGeometry } from '../lib/metrics';
+import { adoptReading, approach, type DialGeometry, dialAngle, dialGeometry } from '../lib/metrics';
 
 /** framestats へ渡すパネル名。報告の 1 列ぶんの見出しになる。 */
 const PANEL_NAME = 'gauge';
@@ -88,16 +88,6 @@ function readToken(name: string, fallback: string): string {
 }
 
 /**
- * 新しい読みを取り込む。Seq が進んでいないものは捨てる。
- *
- * 購読とスナップショットの取得が同じ世代・古い世代を重ねて運ぶため、
- * Seq が大きいほうだけを目標にする。針の巻き戻しを防ぐ。
- */
-function adopt(current: GaugeTarget, incoming: GaugeTarget): GaugeTarget {
-  return incoming.seq > current.seq ? incoming : current;
-}
-
-/**
  * 擬似的な総合使用率を Canvas 2D のタコメータとして描く。
  */
 export function GaugePanel(): React.JSX.Element {
@@ -147,12 +137,12 @@ export function GaugePanel(): React.JSX.Element {
     // スナップショットより先に購読を始めるのは、取得中に届いたフレームを
     // 落とさないため。
     const unsubscribe = subscribeMetrics((frame: MetricFrame) => {
-      targetRef.current = adopt(targetRef.current, frame.gauge);
+      targetRef.current = adoptReading(targetRef.current, frame.gauge);
     });
 
     loadSnapshot()
       .then((snapshot) => {
-        targetRef.current = adopt(targetRef.current, snapshot.metrics.gauge);
+        targetRef.current = adoptReading(targetRef.current, snapshot.metrics.gauge);
       })
       .catch((reason: unknown) => {
         // 画面にエラーを出さず、針を 0 の位置として開始する。

@@ -1,5 +1,5 @@
 /**
- * 依存グラフのモデル座標をキャンバス座標へ写す純関数群。
+ * 依存グラフの世代の取り込みと、モデル座標をキャンバス座標へ写す配置・塗りの色を決める純関数群。
  *
  * 描画コンポーネントから分離するのは、配置の計算と Canvas への副作用を
  * 分けておく規律のため。ノードの座標そのものは Go 側が
@@ -64,4 +64,91 @@ export function lerp(a: number, b: number, t: number): number {
     return b;
   }
   return a + (b - a) * t;
+}
+
+/**
+ * 補間のための 2 世代ぶんのグラフと、最新が届いた時刻。
+ *
+ * 1 つの値にまとめて持つのは、3 つを別々に更新すると描画側が
+ * 世代の食い違った組み合わせを読みうるため。
+ */
+export type GraphGenerations<G> = { previous: G; latest: G; arrivedAt: number };
+
+/**
+ * 新しいグラフを取り込む。Seq が進んでいないものは捨てる。
+ *
+ * 購読とスナップショットの取得が同じ世代・古い世代を重ねて運ぶため、
+ * Seq が大きいほうだけを描画対象にする。
+ */
+export function advanceGraph<G extends { seq: number }>(
+  current: GraphGenerations<G>,
+  incoming: G,
+  now: number,
+): GraphGenerations<G> {
+  if (incoming.seq <= current.latest.seq) {
+    return current;
+  }
+  return { previous: current.latest, latest: incoming, arrivedAt: now };
+}
+
+/** 配置に要るノードの形。GraphNode のほかの欄は読まない。 */
+type NodeLike = { id: string; x: number; y: number; load: number };
+
+/**
+ * 最新の世代のノードを、直前の世代からの補間の比 t で配置し、placements へ書く。
+ *
+ * 索引と出力の Map を呼び出し側から受け取るのは、毎フレーム呼ばれるため、
+ * Map を作り直さないため。
+ */
+export function placeNodes(
+  previousNodes: readonly NodeLike[],
+  latestNodes: readonly NodeLike[],
+  t: number,
+  view: { width: number; height: number },
+  previousById: Map<string, NodeLike>,
+  placements: Map<string, NodePlacement>,
+): void {
+  previousById.clear();
+  for (const node of previousNodes) {
+    previousById.set(node.id, node);
+  }
+
+  placements.clear();
+  for (const node of latestNodes) {
+    const previous = previousById.get(node.id);
+    if (previous === undefined) {
+      // 直前の世代に居ないノードは補間せず最新の座標をそのまま使う。
+      // 原点から飛んでくるように見せないため。
+      placements.set(node.id, placeNode(node.x, node.y, node.load, view));
+      continue;
+    }
+    // 負荷も混ぜるのは、半径だけが毎秒 1 回跳ねると座標を補間した意味が
+    // 消えるため。座標の補間が要件で、半径はその見え方に従う。
+    placements.set(
+      node.id,
+      placeNode(lerp(previous.x, node.x, t), lerp(previous.y, node.y, t), lerp(previous.load, node.load, t), view),
+    );
+  }
+}
+
+/** 健康状態ごとの塗りの色。dim は 3 値以外に使う。 */
+export type HealthColors = { ok: string; warn: string; down: string; dim: string };
+
+/**
+ * 健康状態を色へ写す。ok・warn・down を互いに異なる色にする。
+ *
+ * 未知の値を ok ではなく dim へ落とすのは、Go 側が 3 値以外を返しえない契約
+ * を破ったときに、正常として見過ごさないため。
+ */
+export function healthColor(health: string, colors: HealthColors): string {
+  switch (health) {
+    case 'ok':
+      return colors.ok;
+    case 'warn':
+      return colors.warn;
+    case 'down':
+      return colors.down;
+    default:
+      return colors.dim;
+  }
 }

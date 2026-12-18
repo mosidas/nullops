@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import type { main } from '../../wailsjs/go/models';
-import { type CommitRowLayout, commitLaneX, commitRowLayout, commitRowY, visibleCommitCount } from '../lib/commitgraph';
+import { type CommitFrame, laneAlpha, mergeCommits, planCommitFrame, truncateToWidth } from '../lib/commitgraph';
 import { loadSnapshot, subscribeCommits } from '../lib/feed';
 import { recordFrame } from '../lib/framestats';
 
@@ -19,14 +19,6 @@ const PANEL_NAME = 'commit';
 type Commit = Pick<main.Commit, 'seq' | 'id' | 'lane' | 'parents' | 'branch' | 'summary'>;
 
 /**
- * 保持するコミットの上限。Go 側の appCommitCapacity と対にする。
- *
- * フロントエンド側でも上限を持つのは、購読が続くかぎり配列が伸び続けるのを
- * 防ぐため。Go 側が捨てた古いコミットを画面に残す意味は無い。
- */
-const MAX_COMMITS = 120;
-
-/**
  * トークンの解決に失敗したときの退避先。
  *
  * 16 進の直値を置かないのは、色の正本を globals.css の @theme に一本化する
@@ -39,17 +31,6 @@ const FALLBACK_BACKGROUND_COLOR = 'transparent';
 
 /** 描画に使う色。マウント時に 1 度だけ解決する。 */
 type PanelColors = { commit: string; text: string; dim: string; background: string };
-
-/**
- * レーンの上限。Go 側の commitMaxLanes と対にする。
- *
- * 配置の初回計算で使う。実際に使われているレーン数は描く直前に数え直す。
- */
-const MAX_LANES = 4;
-
-/** レーン 0（主線）と、それ以外のレーンの不透明度。 */
-const ALPHA_MAIN_LANE = 1.0;
-const ALPHA_SIDE_LANE = 0.5;
 
 /** コミットの点の半径（CSS ピクセル）と、レーンの間隔に対する上限の比。 */
 const DOT_RADIUS = 3;
@@ -64,9 +45,6 @@ const TEXT_GAP = 6;
 
 /** 右端に残す余白。文字が枠の縁に触れないようにする。 */
 const RIGHT_PADDING = 6;
-
-/** 切り詰めた文字列の末尾に付ける印。画面に出る文字は英語のまま扱う。 */
-const ELLIPSIS = '...';
 
 /**
  * 等幅フォントのトークンが解決できなかったときの退避先。
@@ -85,26 +63,6 @@ const FALLBACK_FONT_FAMILY = 'monospace';
 function readToken(name: string, fallback: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return value === '' ? fallback : value;
-}
-
-/**
- * 届いたコミットを既存の履歴へ併合し、新しい順に並べた配列を返す。
- *
- * Seq を鍵に重複を 1 件へ潰すのは、購読とスナップショットの取得が
- * 同じコミットを重ねて運ぶため。
- */
-function mergeCommits(current: readonly Commit[], incoming: readonly Commit[]): Commit[] {
-  const bySeq = new Map<number, Commit>();
-  for (const commit of current) {
-    bySeq.set(commit.seq, commit);
-  }
-  for (const commit of incoming) {
-    bySeq.set(commit.seq, commit);
-  }
-  // 新しい順。描画は 0 番目を上端に置く。
-  const merged = Array.from(bySeq.values()).sort((a, b) => b.seq - a.seq);
-  merged.length = Math.min(merged.length, MAX_COMMITS);
-  return merged;
 }
 
 /**
@@ -273,90 +231,45 @@ function render(
     return;
   }
 
-  // 行の高さはレーン数に依らないが、そこへ寄りかからないよう 2 段で決める。
-  // まず上限のレーン数で枠に収まる行数を出し、その範囲で実際に使われている
-  // レーン数を数え直してから配置を確定する。
-  const provisional = commitRowLayout(view, MAX_LANES);
-  const count = Math.min(visibleCommitCount(view, provisional), commits.length);
+  const frame = planCommitFrame(view, commits);
 
-  let usedLanes = 1;
-  for (let i = 0; i < count; i += 1) {
-    usedLanes = Math.max(usedLanes, commits[i].lane + 1);
-  }
-  const layout = commitRowLayout(view, usedLanes);
-
-  // 親の行位置を引くための索引。描画範囲の外の親は線を引かない。
-  const rowBySeq = new Map<number, number>();
-  for (let i = 0; i < count; i += 1) {
-    rowBySeq.set(commits[i].seq, i);
-  }
-
-  drawEdges(ctx, commits, count, layout, rowBySeq, colors);
-  drawDots(ctx, commits, count, layout, colors);
-  drawLabels(ctx, commits, count, layout, view, colors, font);
+  drawEdges(ctx, frame, colors);
+  drawDots(ctx, frame, colors);
+  drawLabels(ctx, commits, frame, view, colors, font);
 }
 
 /** 各コミットから、描画範囲にある親へ線を引く。点より先に描いて円の下へ回す。 */
-function drawEdges(
-  ctx: CanvasRenderingContext2D,
-  commits: readonly Commit[],
-  count: number,
-  layout: CommitRowLayout,
-  rowBySeq: ReadonlyMap<number, number>,
-  colors: PanelColors,
-): void {
+function drawEdges(ctx: CanvasRenderingContext2D, frame: CommitFrame, colors: PanelColors): void {
   ctx.strokeStyle = colors.commit;
   ctx.lineWidth = EDGE_WIDTH;
 
-  for (let i = 0; i < count; i += 1) {
-    const commit = commits[i];
-    const childX = commitLaneX(commit.lane, layout);
-    const childY = commitRowY(i, layout);
-
-    for (const parentSeq of commit.parents) {
-      const parentRow = rowBySeq.get(parentSeq);
-      if (parentRow === undefined) {
-        continue;
-      }
-      const parent = commits[parentRow];
-      const parentX = commitLaneX(parent.lane, layout);
-      const parentY = commitRowY(parentRow, layout);
-
-      // 線の濃さは子と親の浅いほうのレーンに合わせる。主線から枝が出る箇所を
-      // 薄い側に引きずられて見失わないようにするため。
-      ctx.globalAlpha = laneAlpha(Math.min(commit.lane, parent.lane));
-      ctx.beginPath();
-      ctx.moveTo(childX, childY);
-      if (childX === parentX) {
-        ctx.lineTo(parentX, parentY);
-      } else {
-        // レーンをまたぐときだけ曲げる。折れ線にすると分岐とマージの向きが
-        // 直角になり、履歴の枝分かれとして読みにくい。
-        ctx.bezierCurveTo(childX, (childY + parentY) / 2, parentX, (childY + parentY) / 2, parentX, parentY);
-      }
-      ctx.stroke();
+  for (const edge of frame.edges) {
+    ctx.globalAlpha = laneAlpha(edge.lane);
+    ctx.beginPath();
+    ctx.moveTo(edge.fromX, edge.fromY);
+    if (edge.fromX === edge.toX) {
+      ctx.lineTo(edge.toX, edge.toY);
+    } else {
+      // レーンをまたぐときだけ曲げる。折れ線にすると分岐とマージの向きが
+      // 直角になり、履歴の枝分かれとして読みにくい。
+      const midY = (edge.fromY + edge.toY) / 2;
+      ctx.bezierCurveTo(edge.fromX, midY, edge.toX, midY, edge.toX, edge.toY);
     }
+    ctx.stroke();
   }
   ctx.globalAlpha = 1;
 }
 
 /** 各コミットの点を、その Lane に対応する列へ置く。 */
-function drawDots(
-  ctx: CanvasRenderingContext2D,
-  commits: readonly Commit[],
-  count: number,
-  layout: CommitRowLayout,
-  colors: PanelColors,
-): void {
+function drawDots(ctx: CanvasRenderingContext2D, frame: CommitFrame, colors: PanelColors): void {
   // レーンが詰まった狭い枠でも円どうしが重ならないよう、間隔に対して頭打ちにする。
-  const radius = Math.min(DOT_RADIUS, layout.laneStep * DOT_RADIUS_LANE_RATIO);
+  const radius = Math.min(DOT_RADIUS, frame.layout.laneStep * DOT_RADIUS_LANE_RATIO);
   ctx.fillStyle = colors.commit;
 
-  for (let i = 0; i < count; i += 1) {
-    const commit = commits[i];
-    ctx.globalAlpha = laneAlpha(commit.lane);
+  for (const dot of frame.dots) {
+    ctx.globalAlpha = laneAlpha(dot.lane);
     ctx.beginPath();
-    ctx.arc(commitLaneX(commit.lane, layout), commitRowY(i, layout), radius, 0, Math.PI * 2);
+    ctx.arc(dot.x, dot.y, radius, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -366,8 +279,7 @@ function drawDots(
 function drawLabels(
   ctx: CanvasRenderingContext2D,
   commits: readonly Commit[],
-  count: number,
-  layout: CommitRowLayout,
+  frame: CommitFrame,
   view: { width: number; height: number },
   colors: PanelColors,
   font: string,
@@ -377,52 +289,20 @@ function drawLabels(
   ctx.textAlign = 'left';
 
   const rightEdge = view.width - RIGHT_PADDING;
+  const textOriginX = frame.layout.textOriginX;
 
-  for (let i = 0; i < count; i += 1) {
+  for (let i = 0; i < frame.count; i += 1) {
     const commit = commits[i];
-    const y = commitRowY(i, layout);
+    const y = frame.dots[i].y;
 
     // ブランチ名は要約より先に切る。どの枝の変更かのほうが、要約の末尾より
     // 履歴として読む価値が高い。
     ctx.fillStyle = colors.dim;
-    const branch = truncateToWidth(ctx, commit.branch, rightEdge - layout.textOriginX);
-    ctx.fillText(branch, layout.textOriginX, y);
+    const branch = truncateToWidth(ctx, commit.branch, rightEdge - textOriginX);
+    ctx.fillText(branch, textOriginX, y);
 
-    const summaryX = layout.textOriginX + ctx.measureText(branch).width + TEXT_GAP;
+    const summaryX = textOriginX + ctx.measureText(branch).width + TEXT_GAP;
     ctx.fillStyle = colors.text;
     ctx.fillText(truncateToWidth(ctx, commit.summary, rightEdge - summaryX), summaryX, y);
   }
-}
-
-/** レーン 0（主線）を最も強く描く。 */
-function laneAlpha(lane: number): number {
-  return lane === 0 ? ALPHA_MAIN_LANE : ALPHA_SIDE_LANE;
-}
-
-/**
- * 指定した幅に収まるところまで文字列を切り詰め、切ったことを印で示す。
- *
- * 二分探索で測るのは、等幅フォントが解決できず 1 文字の幅が一定にならない
- * 場合でも正しく収めるため。1 行あたりの measureText の回数は log に留まる。
- */
-function truncateToWidth(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
-  if (maxWidth <= 0) {
-    return '';
-  }
-  if (ctx.measureText(text).width <= maxWidth) {
-    return text;
-  }
-
-  let fits = 0;
-  let upper = text.length;
-  while (fits < upper) {
-    const mid = Math.ceil((fits + upper) / 2);
-    if (ctx.measureText(text.slice(0, mid) + ELLIPSIS).width <= maxWidth) {
-      fits = mid;
-    } else {
-      upper = mid - 1;
-    }
-  }
-  // 印すら収まらないときは何も描かない。印だけが並ぶ行にしても情報が無い。
-  return fits === 0 ? '' : text.slice(0, fits) + ELLIPSIS;
 }

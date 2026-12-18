@@ -18,7 +18,7 @@ func main() {
 	// Create application with options
 	err := wails.Run(&options.App{
 		Title: "nullops",
-		// 6 枠を 3 列 × 2 行で読める大きさ。
+		// 6 枠を並べた 12 列 × 8 行の格子が、各パネルの文字を読める大きさ。
 		Width:  1440,
 		Height: 900,
 		// 縮めても枠が潰れない下限。

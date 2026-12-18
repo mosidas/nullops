@@ -4,7 +4,6 @@ package main
 //
 // Wails のバインディング生成器がこの型を frontend/wailsjs/go/models.ts へ
 // TypeScript 型として出力し、フロントエンドはそれをイベントハンドラでも使う。
-// 後続の作業単位はここへフィールドを足す。
 type DashboardSnapshot struct {
 	// Log は古い順のログ行。nil にならない(JSON 化して null にしないため)。
 	Log []LogLine `json:"log"`

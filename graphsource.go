@@ -51,7 +51,7 @@ var graphClusters = [4]graphCluster{
 
 // ノードの漂わせ方のパラメータ。scattersource.go の drift / clampUnit をそのまま使う。
 //
-// 引き戻しを弱く、揺らぎを小さく置くのは、円環の並びを保ったまま
+// 引き戻しを弱く、揺らぎを小さく置くのは、クラスタの塊の形を保ったまま
 // 微かに動いて見える状態を作るため。
 const (
 	graphNodePull   = 0.10

@@ -8,15 +8,37 @@ updates:
     directory: "/frontend"
     schedule:
       interval: "weekly"
+    # 公開から 7 日たった版だけを取り込む。悪意のある版が公開された直後に、無人でリリースまで進むのを避けるため
+    cooldown:
+      default-days: 7
+    groups:
+      # 小さい更新は 1 つの PR にまとめ、組み合わせた状態で CI を通す。メジャーの更新は 1 つずつ PR にする
+      npm-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   # バックエンドの Go module 依存
   - package-ecosystem: "gomod"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      gomod-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   # GitHub Actions(ワークフローの uses: に固定した SHA)
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7

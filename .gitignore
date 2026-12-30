@@ -1,5 +1,6 @@
 # Wails directories
 build/bin
+build/darwin/sparkle-framework/.build
 frontend/dist
 frontend/wailsjs
 node_modules

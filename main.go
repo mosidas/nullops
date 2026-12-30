@@ -1,7 +1,10 @@
 package main
 
 import (
+	"context"
 	"embed"
+
+	"nullops/updater"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -35,6 +38,7 @@ func main() {
 		// 値のままだと起動直後だけ本文の地色とずれて見える。
 		BackgroundColour: &options.RGBA{R: 16, G: 20, B: 28, A: 1},
 		OnStartup:        app.startup,
+		OnDomReady:       func(context.Context) { updater.Start() },
 		// ウィンドウを閉じたときに擬似データの生成を止める。
 		OnShutdown: app.shutdown,
 		Bind: []interface{}{

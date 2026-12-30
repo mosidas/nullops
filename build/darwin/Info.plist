@@ -18,7 +18,13 @@
         <key>CFBundleIconFile</key>
         <string>iconfile</string>
         <key>LSMinimumSystemVersion</key>
-        <string>10.13.0</string>
+        <string>12.0</string>
+        <key>SUFeedURL</key>
+        <string>https://github.com/mosidas/nullops/releases/latest/download/appcast.xml</string>
+        <key>SUPublicEDKey</key>
+        <string>fE7qdng31zfv75IC2Bcfy8/oIsS0inoaqtegkIkjIQg=</string>
+        <key>SUEnableAutomaticChecks</key>
+        <true/>
         <key>NSHighResolutionCapable</key>
         <string>true</string>
         <key>NSHumanReadableCopyright</key>

@@ -20,8 +20,10 @@
 
 1. [Releases](https://github.com/mosidas/nullops/releases) から `nullops-<バージョン>.zip` をダウンロードして展開する。
 2. `nullops.app` を `/Applications` へ移す。
-3. 配布物はアドホック署名だけで公証していないため、初回の起動は Gatekeeper に止められる。ターミナルで `xattr -dr com.apple.quarantine /Applications/nullops.app` を実行し、隔離属性を外す。
+3. 配布物は公証していないため、初回の起動は Gatekeeper に止められる。ターミナルで `xattr -dr com.apple.quarantine /Applications/nullops.app` を実行し、隔離属性を外す。
 4. `nullops.app` を開く。
+
+新しい版が出ると、更新の画面が表示される。すぐに確かめるときは、メニューバーの「nullops」のメニューから「アップデートを確認…」を選ぶ。
 
 ### ソースからビルドする
 
@@ -50,4 +52,4 @@ cd frontend && npm test
 
 ## ライセンス
 
-[MIT License](LICENSE)
+[MIT License](LICENSE)。macOS のアプリは [Sparkle](https://github.com/sparkle-project/Sparkle)(MIT License)を同梱する。著作権表示は nullops.app/Contents/Resources/Sparkle-LICENSE にある。

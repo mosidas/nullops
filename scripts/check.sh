@@ -34,7 +34,12 @@ if [ ! -d frontend/node_modules ]; then
   stage frontend npm ci
 fi
 
-stage . wails build
+# macOS では、配布と同じ .app(Sparkle の同梱と署名を含む)を作れることまで確かめる。
+if [ "$(uname)" = Darwin ]; then
+  stage . scripts/bundle.sh
+else
+  stage . wails build
+fi
 stage . go vet ./...
 # -race を付けるのは、生成器の Next と Snapshot を並行に呼ぶテストが、
 # 競合の検出器が有効なときだけデータ競合を見つけるため。
